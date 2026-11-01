@@ -1,0 +1,68 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Filament\Admin\Widgets;
+
+use App\Enums\CallStatus;
+use App\Models\Call;
+use Filament\Widgets\ChartWidget;
+
+final class CallStatusChart extends ChartWidget
+{
+    protected ?string $heading = 'Call Status Distribution';
+
+    protected static ?int $sort = 4;
+
+    protected function getData(): array
+    {
+        $counts = Call::query()
+            ->selectRaw('status, COUNT(*) as count')
+            ->groupBy('status')
+            ->pluck('count', 'status');
+
+        $statuses = [
+            CallStatus::Completed,
+            CallStatus::Failed,
+            CallStatus::Pending,
+            CallStatus::Processing,
+            CallStatus::Initiated,
+        ];
+
+        $colors = [
+            CallStatus::Completed->value => '#16a34a',
+            CallStatus::Failed->value => '#dc2626',
+            CallStatus::Pending->value => '#ca8a04',
+            CallStatus::Processing->value => '#2563eb',
+            CallStatus::Initiated->value => '#9333ea',
+        ];
+
+        return [
+            'datasets' => [
+                [
+                    'label' => 'Calls',
+                    'data' => $statuses
+                        ? collect($statuses)
+                            ->map(fn ($status) => (int) ($counts[$status->value] ?? 0))
+                            ->values()
+                            ->all()
+                        : [0],
+                    'backgroundColor' => collect($statuses)
+                        ->map(fn ($status) => $colors[$status->value])
+                        ->values()
+                        ->all(),
+                    'hoverOffset' => 4,
+                ],
+            ],
+            'labels' => collect($statuses)
+                ->map(fn ($status) => $status->getLabel())
+                ->values()
+                ->all(),
+        ];
+    }
+
+    protected function getType(): string
+    {
+        return 'doughnut';
+    }
+}

@@ -1,0 +1,49 @@
+<svg width="600" height="120" viewBox="0 0 600 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="iconGrad" x1="16" y1="16" x2="104" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00F2FE"/>
+      <stop offset="40%" stop-color="#4FACFE"/>
+      <stop offset="100%" stop-color="#000" stop-opacity="0.2"/>
+    </linearGradient>
+    <linearGradient id="bgGrad" x1="10" y1="10" x2="110" y2="110" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0284C7"/>
+      <stop offset="50%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#7C3AED"/>
+    </linearGradient>
+    <linearGradient id="cyanGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#0284C7"/>
+    </linearGradient>
+  </defs>
+
+  <!-- High-Tech Telecom Voice Emblem -->
+  <rect x="16" y="16" width="88" height="88" rx="24" fill="url(#bgGrad)"/>
+  <rect x="17" y="17" width="86" height="86" rx="23" stroke="rgba(255,255,255,0.35)" stroke-width="1.5" fill="none"/>
+
+  <!-- Voice Waves & Phone/Mic Element -->
+  <g transform="translate(2, 2)">
+    <!-- Mic Capsule -->
+    <rect x="52" y="36" width="16" height="28" rx="8" fill="white"/>
+    <!-- Mic Base Arc -->
+    <path d="M44 48C44 56.8366 51.1634 64 60 64C68.8366 64 76 56.8366 76 48" stroke="white" stroke-width="4" stroke-linecap="round" fill="none"/>
+    <!-- Mic Stand -->
+    <path d="M60 64V74M52 74H68" stroke="white" stroke-width="4" stroke-linecap="round"/>
+    <!-- Broadcast Sound Waves Left -->
+    <path d="M36 44C34.5 49 34.5 54 36 59" stroke="#38BDF8" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M28 39C25 47 25 56 28 64" stroke="#38BDF8" stroke-width="2.5" stroke-linecap="round" opacity="0.7"/>
+    <!-- Broadcast Sound Waves Right -->
+    <path d="M84 44C85.5 49 85.5 54 84 59" stroke="#38BDF8" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M92 39C95 47 95 56 92 64" stroke="#38BDF8" stroke-width="2.5" stroke-linecap="round" opacity="0.7"/>
+  </g>
+
+  <!-- Main Brand Typography: SOFTCENTS -->
+  <text x="124" y="64" font-family="'Inter', 'Montserrat', 'Segoe UI', system-ui, sans-serif" font-size="42" font-weight="900" letter-spacing="1.5" fill="#FFFFFF">SOFT<tspan fill="url(#cyanGrad)">CENTS</tspan></text>
+
+  <!-- Telecom Platform Tag -->
+  <rect x="126" y="77" width="182" height="22" rx="6" fill="#0284C7" fill-opacity="0.2" stroke="#38BDF8" stroke-opacity="0.4" stroke-width="1"/>
+  <circle cx="137" cy="88" r="3.5" fill="#38BDF8"/>
+  <text x="147" y="92.5" font-family="'Inter', 'Montserrat', 'Segoe UI', system-ui, sans-serif" font-size="10.5" font-weight="800" letter-spacing="2" fill="#38BDF8">VOICE BROADCAST</text>
+
+  <rect x="316" y="77" width="62" height="22" rx="6" fill="#7C3AED" fill-opacity="0.2" stroke="#A78BFA" stroke-opacity="0.4" stroke-width="1"/>
+  <text x="327" y="92.5" font-family="'Inter', 'Montserrat', 'Segoe UI', system-ui, sans-serif" font-size="10.5" font-weight="800" letter-spacing="1.5" fill="#C4B5FD">VSMS</text>
+</svg>

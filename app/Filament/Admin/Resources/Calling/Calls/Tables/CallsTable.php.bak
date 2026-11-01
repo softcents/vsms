@@ -1,0 +1,224 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Filament\Admin\Resources\Calling\Calls\Tables;
+
+use App\Enums\CallInterface;
+use App\Enums\CallStatus;
+use App\Enums\CallType;
+use App\Filament\Admin\Resources\Calling\Campaigns\CampaignResource;
+use App\Filament\Admin\Resources\Customers\CustomerResource;
+use App\Models\Call;
+use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
+use Filament\Actions\BulkAction;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\ViewAction;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+use LaraZeus\Tabler\Tabler;
+
+final class CallsTable
+{
+    public static function configure(Table $table): Table
+    {
+        return $table
+            ->poll('10s')
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['campaign:id,title', 'user:id,name,username,email']))
+            ->defaultSort('created_at', direction: 'desc')
+            ->columns([
+                TextColumn::make('user.username')
+                    ->label('User (Sender)')
+                    ->prefix('@')
+                    ->badge()
+                    ->color('primary')
+                    ->description(fn (Call $record) => ($record->user?->name ?? 'User') . ($record->user_id ? ' • #' . $record->user_id : ''))
+                    ->searchable(['username', 'name', 'id'])
+                    ->sortable()
+                    ->url(fn (Call $record) => $record->user_id ? CustomerResource::getUrl('edit', ['record' => $record->user_id]) : null),
+                TextColumn::make('phone_number')
+                    ->label('Phone Number')
+                    ->searchable()
+                    ->sortable(),
+                TextColumn::make('status')
+                    ->label('Status')
+                    ->badge()
+                    ->color(fn (Call $record): string => match ($record->status) {
+                        CallStatus::Completed => 'success',
+                        CallStatus::Failed => 'danger',
+                        CallStatus::Processing => match ($record->hangup_cause) {
+                            'RECEIVED' => 'success',
+                            'RINGING' => 'warning',
+                            default => 'info',
+                        },
+                        CallStatus::Initiated => 'info',
+                        CallStatus::Pending => 'gray',
+                        default => 'gray',
+                    })
+                    ->icon(fn (Call $record): ?Tabler => match ($record->status) {
+                        CallStatus::Completed => Tabler::CircleCheck,
+                        CallStatus::Failed => Tabler::CircleX,
+                        CallStatus::Processing => match ($record->hangup_cause) {
+                            'RECEIVED' => Tabler::PhoneCheck,
+                            'RINGING' => Tabler::BellRinging,
+                            default => Tabler::PhoneCalling,
+                        },
+                        CallStatus::Initiated => Tabler::PlayerPlay,
+                        CallStatus::Pending => Tabler::Clock,
+                        default => Tabler::Clock,
+                    })
+                    ->formatStateUsing(fn (Call $record): string => match ($record->status) {
+                        CallStatus::Pending => 'Pending',
+                        CallStatus::Initiated => 'Processing',
+                        CallStatus::Processing => match ($record->hangup_cause) {
+                            'RECEIVED' => 'Received',
+                            'RINGING' => 'Ringing',
+                            default => 'Processing',
+                        },
+                        CallStatus::Completed => 'Completed',
+                        CallStatus::Failed => match ($record->hangup_cause) {
+                            'USER_BUSY' => 'Failed: User Busy',
+                            'NO_ANSWER' => 'Failed: No Answer',
+                            'CALL_REJECTED' => 'Failed: Carrier Rejected',
+                            'UNALLOCATED_NUMBER' => 'Failed: Invalid Number',
+                            'SUBSCRIBER_ABSENT' => 'Failed: Switched Off',
+                            'GATEWAY_TIMEOUT', 'RECOVERY_ON_TIMER_EXPIRE' => 'Failed: Gateway Timeout (No Ring)',
+                            'ORIGINATOR_CANCEL' => 'Failed: Cancelled',
+                            'GATEWAY_DOWN' => 'Failed: Trunk Offline',
+                            default => $record->hangup_cause ? 'Failed: ' . str_replace('_', ' ', ucwords(strtolower($record->hangup_cause), '_')) : 'Failed',
+                        },
+                        default => $record->status->getLabel(),
+                    })
+                    ->description(fn (Call $record): ?string => match ($record->status) {
+                        CallStatus::Processing => match ($record->hangup_cause) {
+                            'RECEIVED' => 'In call',
+                            'RINGING' => 'Phone ringing',
+                            default => 'Dialing',
+                        },
+                        CallStatus::Failed => match ($record->hangup_cause) {
+                            'USER_BUSY' => 'Recipient is busy or rejected',
+                            'NO_ANSWER' => 'No answer from recipient',
+                            'CALL_REJECTED' => 'Carrier rejected call',
+                            'UNALLOCATED_NUMBER' => 'Invalid or unallocated number',
+                            'SUBSCRIBER_ABSENT' => 'Phone is switched off or unreachable',
+                            'GATEWAY_TIMEOUT', 'RECOVERY_ON_TIMER_EXPIRE' => 'Gateway timed out (Phone did not ring)',
+                            'GATEWAY_DOWN' => 'Carrier trunk is offline',
+                            default => $record->hangup_cause ? str_replace('_', ' ', ucwords(strtolower($record->hangup_cause), '_')) : null,
+                        },
+                        default => null,
+                    }),
+                TextColumn::make('hangup_cause')
+                    ->label('Failure / SIP Reason')
+                    ->badge()
+                    ->color(fn (?string $state, Call $record): string => match ($record->status) {
+                        CallStatus::Completed => 'success',
+                        CallStatus::Failed => 'danger',
+                        CallStatus::Processing => 'warning',
+                        default => 'gray',
+                    })
+                    ->formatStateUsing(fn (?string $state, Call $record): string => match ($record->status) {
+                        CallStatus::Failed => match ($state) {
+                            'USER_BUSY' => 'User Busy',
+                            'NO_ANSWER' => 'No Answer',
+                            'CALL_REJECTED' => 'Carrier Rejected',
+                            'UNALLOCATED_NUMBER' => 'Invalid Number',
+                            'SUBSCRIBER_ABSENT' => 'Switched Off',
+                            'GATEWAY_TIMEOUT', 'RECOVERY_ON_TIMER_EXPIRE' => 'Gateway Timeout (No Ring)',
+                            'ORIGINATOR_CANCEL' => 'Cancelled',
+                            'GATEWAY_DOWN' => 'Trunk Offline',
+                            default => $state ? str_replace('_', ' ', ucwords(strtolower($state), '_')) : 'Call Failed',
+                        },
+                        CallStatus::Completed => match ($state) {
+                            'NORMAL_CLEARING' => 'Normal Hangup',
+                            default => $state ?: 'Normal Hangup',
+                        },
+                        CallStatus::Processing => match ($state) {
+                            'RINGING' => 'Ringing',
+                            'RECEIVED' => 'Received (In Call)',
+                            default => 'Dialing...',
+                        },
+                        default => '-',
+                    })
+                    ->placeholder('-'),
+                TextColumn::make('type')
+                    ->label('Type')
+                    ->badge(),
+                TextColumn::make('dtmf_digit')
+                    ->label('DTMF Key')
+                    ->badge()
+                    ->color('info')
+                    ->placeholder('-')
+                    ->formatStateUsing(fn ($record) => $record->dtmf_label ? "{$record->dtmf_digit} ({$record->dtmf_label})" : ($record->dtmf_digit ?? '-')),
+                TextColumn::make('interface')
+                    ->label('From')
+                    ->badge(),
+                TextColumn::make('duration')
+                    ->label('Duration')
+                    ->numeric()
+                    ->placeholder('-')
+                    ->formatStateUsing(fn (float $state) => secondsToHuman($state))
+                    ->sortable(),
+                TextColumn::make('cost')
+                    ->label('Cost')
+                    ->money('BDT', decimalPlaces: 6)
+                    ->sortable()
+                    ->alignRight(),
+                TextColumn::make('campaign.title')
+                    ->label('Campaign')
+                    ->searchable()
+                    ->sortable()
+                    ->url(fn (Call $record) => $record->campaign_id ? CampaignResource::getUrl('view', ['record' => $record->campaign_id]) : null)
+                    ->toggleable(),
+                TextColumn::make('created_at'),
+                TextColumn::make('updated_at'),
+            ])
+            ->filters([
+                SelectFilter::make('type')
+                    ->label('Type')
+                    ->options(CallType::class),
+                SelectFilter::make('status')
+                    ->label('Status')
+                    ->options(CallStatus::class),
+                SelectFilter::make('interface')
+                    ->label('Interface')
+                    ->options(CallInterface::class),
+            ])
+            ->recordActions([
+                ActionGroup::make([
+                    ViewAction::make(),
+                    Action::make('pause')
+                        ->icon(Tabler::PlayerPause)
+                        ->action(fn (Call $record) => $record->pause())
+                        ->successNotificationTitle('Call Paused')
+                        ->visible(fn (Call $record) => $record->status->isPausable()),
+                    Action::make('resume')
+                        ->icon(Tabler::PlayerPlay)
+                        ->action(fn (Call $record) => $record->resume())
+                        ->successNotificationTitle('Call Resumed')
+                        ->visible(fn (Call $record) => $record->status->isPaused()),
+                ]),
+            ])
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    BulkAction::make('pause')
+                        ->label('Pause Selected')
+                        ->icon(Tabler::PlayerPause)
+                        ->color('warning')
+                        ->requiresConfirmation()
+                        ->successNotificationTitle('Pausable calls paused successfully.')
+                        ->action(fn (Collection $records) => $records->each(fn (Call $record) => $record->pause())),
+                    BulkAction::make('resume')
+                        ->label('Resume Selected')
+                        ->icon(Tabler::PlayerPlay)
+                        ->color('success')
+                        ->requiresConfirmation()
+                        ->successNotificationTitle('Resumable calls resumed successfully.')
+                        ->action(fn (Collection $records) => $records->each(fn (Call $record) => $record->resume())),
+                ]),
+            ]);
+    }
+}

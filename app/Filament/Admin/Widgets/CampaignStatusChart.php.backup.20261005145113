@@ -1,0 +1,66 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Filament\Admin\Widgets;
+
+use App\Enums\CampaignStatus;
+use App\Models\Campaign;
+use Filament\Widgets\ChartWidget;
+
+final class CampaignStatusChart extends ChartWidget
+{
+    protected ?string $heading = 'Campaign Status Distribution';
+
+    protected static ?int $sort = 7;
+
+    protected function getData(): array
+    {
+        $counts = Campaign::query()
+            ->selectRaw('status, COUNT(*) as count')
+            ->groupBy('status')
+            ->pluck('count', 'status');
+
+        $statuses = [
+            CampaignStatus::Finished,
+            CampaignStatus::Failed,
+            CampaignStatus::Paused,
+            CampaignStatus::Processing,
+            CampaignStatus::Pending,
+        ];
+
+        $colors = [
+            CampaignStatus::Finished->value => '#16a34a',
+            CampaignStatus::Failed->value => '#dc2626',
+            CampaignStatus::Paused->value => '#ca8a04',
+            CampaignStatus::Processing->value => '#2563eb',
+            CampaignStatus::Pending->value => '#9ca3af',
+        ];
+
+        return [
+            'datasets' => [
+                [
+                    'label' => 'Campaigns',
+                    'data' => collect($statuses)
+                        ->map(fn ($status) => (int) ($counts[$status->value] ?? 0))
+                        ->values()
+                        ->all(),
+                    'backgroundColor' => collect($statuses)
+                        ->map(fn ($status) => $colors[$status->value])
+                        ->values()
+                        ->all(),
+                    'hoverOffset' => 4,
+                ],
+            ],
+            'labels' => collect($statuses)
+                ->map(fn ($status) => $status->getLabel())
+                ->values()
+                ->all(),
+        ];
+    }
+
+    protected function getType(): string
+    {
+        return 'doughnut';
+    }
+}

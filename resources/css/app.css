@@ -1,0 +1,258 @@
+@import '../../vendor/filament/filament/resources/css/theme.css';
+
+/* Filament */
+@source '../../app/Filament/**/*';
+@source '../../resources/views/**/*';
+
+/* Laravel */
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
+
+/* ==========================================================================
+   Voice SMS Dashboard Compact, Balanced SaaS Sizing & Typography
+   ========================================================================== */
+
+.fi-page {
+    padding-left: 0.75rem !important;
+    padding-right: 0.75rem !important;
+    max-width: 100% !important;
+}
+
+@media (min-width: 640px) {
+    .fi-page {
+        padding-left: 1.25rem !important;
+        padding-right: 1.25rem !important;
+    }
+}
+
+/* Filament Stats Overview Cards - Compact & Balanced */
+.fi-wi-stats-overview-stat {
+    border-radius: 0.875rem !important;
+    padding: 0.875rem 1.125rem !important;
+    border: 1px solid rgb(229 231 235 / 0.8) !important;
+    background-color: #ffffff !important;
+    box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.04) !important;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+.dark .fi-wi-stats-overview-stat {
+    border-color: rgb(31 41 55 / 0.9) !important;
+    background-color: rgb(17 24 39) !important;
+}
+
+.fi-wi-stats-overview-stat:hover {
+    box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.06), 0 2px 4px -2px rgb(0 0 0 / 0.04) !important;
+    transform: translateY(-1px);
+    border-color: rgb(209 213 219) !important;
+}
+
+.dark .fi-wi-stats-overview-stat:hover {
+    border-color: rgb(55 65 81) !important;
+}
+
+.fi-wi-stats-overview-stat-label {
+    font-size: 0.6875rem !important; /* 11px */
+    font-weight: 700 !important;
+    letter-spacing: 0.03em !important;
+    text-transform: uppercase !important;
+    color: rgb(107 114 128) !important;
+}
+
+.dark .fi-wi-stats-overview-stat-label {
+    color: rgb(156 163 175) !important;
+}
+
+.fi-wi-stats-overview-stat-value {
+    font-size: 1.375rem !important; /* 22px */
+    line-height: 1.625rem !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.02em !important;
+    margin-top: 0.25rem !important;
+    color: rgb(17 24 39) !important;
+}
+
+.dark .fi-wi-stats-overview-stat-value {
+    color: #ffffff !important;
+}
+
+.fi-wi-stats-overview-stat-description {
+    font-size: 0.6875rem !important; /* 11px */
+    font-weight: 600 !important;
+    margin-top: 0.25rem !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 0.25rem !important;
+}
+
+/* Sidebar & Navigation Modernization - Compact */
+.fi-sidebar-header {
+    padding-top: 0.75rem !important;
+    padding-bottom: 0.75rem !important;
+    border-bottom: 1px solid rgb(243 244 246) !important;
+}
+
+.dark .fi-sidebar-header {
+    border-bottom-color: rgb(31 41 55) !important;
+}
+
+.fi-sidebar-nav {
+    gap: 0.125rem !important;
+    padding-top: 0.5rem !important;
+}
+
+.fi-sidebar-item-button {
+    border-radius: 0.625rem !important;
+    padding: 0.45rem 0.75rem !important;
+    font-size: 0.8125rem !important; /* 13px */
+    font-weight: 600 !important;
+    transition: all 0.15s ease-in-out !important;
+}
+
+.fi-sidebar-group-label {
+    font-size: 0.6875rem !important; /* 11px */
+    font-weight: 700 !important;
+    letter-spacing: 0.05em !important;
+    text-transform: uppercase !important;
+    color: rgb(156 163 175) !important;
+}
+
+/* Header & Top Bar */
+.fi-topbar {
+    backdrop-filter: blur(8px) !important;
+    border-bottom: 1px solid rgb(229 231 235 / 0.8) !important;
+}
+
+.dark .fi-topbar {
+    border-bottom-color: rgb(31 41 55 / 0.8) !important;
+}
+
+/* Filament Page & Header Mobile Responsiveness */
+.fi-page {
+    overflow-x: hidden !important;
+}
+
+.fi-header {
+    flex-wrap: wrap !important;
+    gap: 0.75rem !important;
+}
+
+.fi-header-heading {
+    word-break: break-word !important;
+    font-size: 1.5rem !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.025em !important;
+}
+
+.fi-header-actions-ctn {
+    flex-shrink: 1 !important;
+    max-width: 100% !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 0.5rem !important;
+}
+
+.fi-header-actions-ctn .fi-ac,
+.fi-header-actions,
+.fi-page-header-actions,
+.fi-ac {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 0.5rem !important;
+    align-items: center !important;
+    max-width: 100% !important;
+}
+
+.fi-header-actions-ctn .fi-btn {
+    font-size: 0.8125rem !important;
+    font-weight: 600 !important;
+    border-radius: 0.625rem !important;
+    padding: 0.45rem 0.875rem !important;
+    transition: all 0.15s ease-in-out !important;
+    box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05) !important;
+}
+
+/* Sections & Infolist Visual Elevation */
+.fi-section {
+    border-radius: 0.875rem !important;
+    border: 1px solid rgb(229 231 235 / 0.8) !important;
+    background-color: #ffffff !important;
+    box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.04) !important;
+    max-width: 100% !important;
+}
+
+.dark .fi-section {
+    border-color: rgb(31 41 55 / 0.85) !important;
+    background-color: rgb(17 24 39) !important;
+}
+
+.fi-section-header {
+    padding-top: 1rem !important;
+    padding-bottom: 0.75rem !important;
+    border-bottom: 1px solid rgb(243 244 246 / 0.8) !important;
+}
+
+.dark .fi-section-header {
+    border-bottom-color: rgb(31 41 55 / 0.8) !important;
+}
+
+.fi-section-content {
+    max-width: 100% !important;
+    overflow-x: hidden !important;
+}
+
+/* Infolist Entries */
+.fi-in-entry {
+    min-width: 0 !important;
+    max-width: 100% !important;
+}
+
+@media (max-width: 639px) {
+    .fi-in-entry {
+        padding-top: 0.625rem !important;
+        padding-bottom: 0.625rem !important;
+        border-bottom: 1px solid rgb(243 244 246 / 0.8) !important;
+    }
+    .dark .fi-in-entry {
+        border-bottom-color: rgb(31 41 55 / 0.8) !important;
+    }
+    .fi-in-entry:last-child {
+        border-bottom: none !important;
+    }
+}
+
+.fi-in-entry-content-col {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    margin-top: 0.25rem !important;
+}
+
+.fi-in-entry-label {
+    min-width: 0 !important;
+    word-break: break-word !important;
+    font-size: 0.75rem !important;
+    font-weight: 600 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.03em !important;
+    color: rgb(107 114 128) !important;
+    display: block !important;
+}
+
+.dark .fi-in-entry-label {
+    color: rgb(156 163 175) !important;
+}
+
+.fi-in-text-item {
+    min-width: 0 !important;
+    word-break: break-word !important;
+    font-size: 0.875rem !important;
+}
+
+.fi-badge {
+    max-width: 100% !important;
+    white-space: nowrap !important;
+    display: inline-flex !important;
+    font-weight: 600 !important;
+}
