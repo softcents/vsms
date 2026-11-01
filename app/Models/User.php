@@ -364,66 +364,17 @@ final class User extends Authenticatable implements FilamentUser, HasAvatar, Has
         });
 
         static::saved(function (User $user) {
-            if ($user->wasChanged(['name', 'email', 'phone', 'company_name', 'username', 'front_nid', 'back_nid', 'user_photo', 'trade_license', 'nid_number'])) {
-                $user->syncToSmsPlatform();
-            }
+            // Disabled auto-sync to sms.whiteinfobd.com per user request
+            // if ($user->wasChanged(['name', 'email', 'phone', 'company_name', 'username', 'front_nid', 'back_nid', 'user_photo', 'trade_license', 'nid_number'])) {
+            //     $user->syncToSmsPlatform();
+            // }
         });
     }
 
     public function syncToSmsPlatform(): bool
     {
-        try {
-            $docFields = [
-                'front_nid' => $this->front_nid,
-                'back_nid' => $this->back_nid,
-                'user_photo' => $this->user_photo,
-                'trade_license' => $this->trade_license,
-            ];
-
-            $filesData = [];
-            foreach ($docFields as $fld => $fpath) {
-                if (! $fpath) {
-                    continue;
-                }
-                $content = null;
-                if (\Illuminate\Support\Facades\Storage::disk('public')->exists($fpath)) {
-                    $content = \Illuminate\Support\Facades\Storage::disk('public')->get($fpath);
-                } elseif (\Illuminate\Support\Facades\Storage::disk('local')->exists($fpath)) {
-                    $content = \Illuminate\Support\Facades\Storage::disk('local')->get($fpath);
-                    \Illuminate\Support\Facades\Storage::disk('public')->put($fpath, $content);
-                }
-                if ($content !== null) {
-                    $filesData[$fld] = [
-                        'filename' => $fpath,
-                        'base64' => base64_encode($content),
-                    ];
-                }
-            }
-
-            $response = \Illuminate\Support\Facades\Http::timeout(10)->withHeaders([
-                'X-Sync-Secret' => config('services.sync.secret', 'WI_SYNC_SECURE_TOKEN_2026'),
-                'Accept' => 'application/json',
-            ])->post('https://sms.whiteinfobd.com/api/sync/user', [
-                'name' => $this->name,
-                'email' => $this->email,
-                'username' => $this->username,
-                'phone' => $this->phone,
-                'password' => $this->password,
-                'company_name' => $this->company_name,
-                'nid_number' => $this->nid_number ?? null,
-                'email_verified_at' => $this->email_verified_at,
-                'front_nid' => $this->front_nid,
-                'back_nid' => $this->back_nid,
-                'user_photo' => $this->user_photo,
-                'trade_license' => $this->trade_license,
-                'files_data' => $filesData,
-            ]);
-
-            return $response->successful();
-        } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning('SMS sync error: ' . $e->getMessage());
-            return false;
-        }
+        // Disabled: Auto-creating accounts on sms.whiteinfobd.com is turned off
+        return false;
     }
 
     public function hasEnoughBalance(float $amount): bool

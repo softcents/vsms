@@ -183,12 +183,12 @@ final class Register extends BaseRegister
 
         event(new Registered($user));
 
-        // Auto-sync account & documents to SMS platform (sms.whiteinfobd.com)
-        try {
-            $user->syncToSmsPlatform();
-        } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning("SMS auto-sync failed: " . $e->getMessage());
-        }
+        // Auto-sync account & documents to SMS platform (sms.whiteinfobd.com) has been disabled per user request
+        // try {
+        //     $user->syncToSmsPlatform();
+        // } catch (\Throwable $e) {
+        //     \Illuminate\Support\Facades\Log::warning("SMS auto-sync failed: " . $e->getMessage());
+        // }
 
         $this->sendEmailVerificationNotification($user);
 
