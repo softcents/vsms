@@ -88,8 +88,8 @@
             <div class="row justify-content-between py-1">
                 <div class="col-md-9 contact align-self-center">
                     <ul>
-                        <li><img src="{{ url('/') }}/web/img/Calling.png" alt="Not found"> 09617510222 (10AM - 5PM)</li>
-                        <li><img src="{{ url('/') }}/web/img/Message.png" alt="Not found">support@softcents.com</li>
+                        <li><img src="{{ url('/') }}/web/img/Calling.png" alt="Not found"> {{ $settings['phone'] ?? '09617510222' }} ({{ $settings['active_hours'] ?? '10AM - 5PM' }})</li>
+                        <li><img src="{{ url('/') }}/web/img/Message.png" alt="Not found">{{ $settings['email'] ?? 'support@softcents.com' }}</li>
                     </ul>
                 </div>
                 <div class="col-md-3">
@@ -208,7 +208,7 @@
                     <div class="col-lg-6 mt-4 mt-md-0">
                         <div class="banner-content">
                             <h1>
-                                বাল্ক এসএমএস সেবা
+                                {{ $settings['slider_title'] ?? 'বাল্ক এসএমএস ও ভয়েস সেবা' }}
 
                                 <span data-typer-targets='{"targets": [
                                                                                "Non-Masking",                                                                               "Masking",                                                                               "Voice SMS"                                                                      ]}'>
@@ -619,7 +619,7 @@
                         <h4 class="fw-bold mb-2 text-dark" style="font-size: 1.25rem;">Starter Package</h4>
                         
                         <div class="pricing-price my-2">
-                            <span class="fs-2 fw-bolder text-primary">500.00৳</span>
+                            <span class="fs-2 fw-bolder text-primary">{{ $settings['plan_starter_price'] ?? '500.00' }}৳</span>
                             <span class="text-muted small d-block">/ 6 monthly</span>
                         </div>
                     </div>
@@ -634,13 +634,13 @@
                                 <span class="small fw-semibold text-secondary">
                                     <i class="fas fa-bolt text-warning me-1"></i> Non Masking:
                                 </span>
-                                <span class="fw-bold text-dark font-monospace">৳0.40</span>
+                                <span class="fw-bold text-dark font-monospace">৳{{ $settings['plan_starter_non_masking'] ?? '0.40' }}</span>
                             </div>
                             <div class="d-flex justify-content-between align-items-center pt-1">
                                 <span class="small fw-semibold text-secondary">
                                     <i class="fas fa-shield-alt text-primary me-1"></i> Masking:
                                 </span>
-                                <span class="fw-bold text-dark font-monospace">৳0.80</span>
+                                <span class="fw-bold text-dark font-monospace">৳{{ $settings['plan_starter_masking'] ?? '0.80' }}</span>
                             </div>
                         </div>
 
@@ -719,7 +719,7 @@
                         <h4 class="fw-bold mb-2 text-dark" style="font-size: 1.25rem;">Basic Package</h4>
                         
                         <div class="pricing-price my-2">
-                            <span class="fs-2 fw-bolder text-primary">1,250.00৳</span>
+                            <span class="fs-2 fw-bolder text-primary">{{ $settings['plan_basic_price'] ?? '1,250.00' }}৳</span>
                             <span class="text-muted small d-block">/ yearly</span>
                         </div>
                     </div>
@@ -734,13 +734,13 @@
                                 <span class="small fw-semibold text-secondary">
                                     <i class="fas fa-bolt text-warning me-1"></i> Non Masking:
                                 </span>
-                                <span class="fw-bold text-dark font-monospace">৳0.39</span>
+                                <span class="fw-bold text-dark font-monospace">৳{{ $settings['plan_basic_non_masking'] ?? '0.39' }}</span>
                             </div>
                             <div class="d-flex justify-content-between align-items-center pt-1">
                                 <span class="small fw-semibold text-secondary">
                                     <i class="fas fa-shield-alt text-primary me-1"></i> Masking:
                                 </span>
-                                <span class="fw-bold text-dark font-monospace">৳0.75</span>
+                                <span class="fw-bold text-dark font-monospace">৳{{ $settings['plan_basic_masking'] ?? '0.75' }}</span>
                             </div>
                         </div>
 
@@ -822,7 +822,7 @@
                         <h4 class="fw-bold mb-2 text-dark" style="font-size: 1.25rem;">Standard Package</h4>
                         
                         <div class="pricing-price my-2">
-                            <span class="fs-2 fw-bolder text-primary">2,500.00৳</span>
+                            <span class="fs-2 fw-bolder text-primary">{{ $settings['plan_standard_price'] ?? '2,500.00' }}৳</span>
                             <span class="text-muted small d-block">/ yearly</span>
                         </div>
                     </div>
@@ -837,13 +837,13 @@
                                 <span class="small fw-semibold text-secondary">
                                     <i class="fas fa-bolt text-warning me-1"></i> Non Masking:
                                 </span>
-                                <span class="fw-bold text-dark font-monospace">৳0.37</span>
+                                <span class="fw-bold text-dark font-monospace">৳{{ $settings['plan_standard_non_masking'] ?? '0.37' }}</span>
                             </div>
                             <div class="d-flex justify-content-between align-items-center pt-1">
                                 <span class="small fw-semibold text-secondary">
                                     <i class="fas fa-shield-alt text-primary me-1"></i> Masking:
                                 </span>
-                                <span class="fw-bold text-dark font-monospace">৳0.70</span>
+                                <span class="fw-bold text-dark font-monospace">৳{{ $settings['plan_standard_masking'] ?? '0.70' }}</span>
                             </div>
                         </div>
 
@@ -922,7 +922,7 @@
                         <h4 class="fw-bold mb-2 text-dark" style="font-size: 1.25rem;">Business Package</h4>
                         
                         <div class="pricing-price my-2">
-                            <span class="fs-2 fw-bolder text-primary">5,000.00৳</span>
+                            <span class="fs-2 fw-bolder text-primary">{{ $settings['plan_business_price'] ?? '5,000.00' }}৳</span>
                             <span class="text-muted small d-block">/ yearly</span>
                         </div>
                     </div>
@@ -937,13 +937,13 @@
                                 <span class="small fw-semibold text-secondary">
                                     <i class="fas fa-bolt text-warning me-1"></i> Non Masking:
                                 </span>
-                                <span class="fw-bold text-dark font-monospace">৳0.35</span>
+                                <span class="fw-bold text-dark font-monospace">৳{{ $settings['plan_business_non_masking'] ?? '0.35' }}</span>
                             </div>
                             <div class="d-flex justify-content-between align-items-center pt-1">
                                 <span class="small fw-semibold text-secondary">
                                     <i class="fas fa-shield-alt text-primary me-1"></i> Masking:
                                 </span>
-                                <span class="fw-bold text-dark font-monospace">৳0.65</span>
+                                <span class="fw-bold text-dark font-monospace">৳{{ $settings['plan_business_masking'] ?? '0.65' }}</span>
                             </div>
                         </div>
 

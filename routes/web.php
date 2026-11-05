@@ -18,7 +18,11 @@ Route::get("/customer/login", fn () => redirect("/login"));
 Route::get("/customer", fn () => redirect("/"));
 Route::get("/user/login", fn () => redirect("/login"));
 
-Route::view("/", "welcome")->name("home");
+Route::get("/", function () {
+    $settingsPath = storage_path("app/landing_page_settings.json");
+    $settings = file_exists($settingsPath) ? (json_decode(file_get_contents($settingsPath), true) ?: []) : [];
+    return view("welcome", compact("settings"));
+})->name("home");
 Route::view("/terms", "terms")->name("terms");
 Route::view("/docs", "docs")->name("docs");
 
