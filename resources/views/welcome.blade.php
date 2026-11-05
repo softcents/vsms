@@ -162,7 +162,12 @@
 
                 <!-- Mobile Drawer Auth Buttons (Strictly Mobile Only) -->
                 <div class="mobile-sidebar-auth mt-4 pt-3 border-top d-block d-lg-none">
-                                            <div class="d-flex flex-column gap-2">
+                    @auth
+                        <a href="{{ url('/dashboard') }}" class="btn theme-btn w-100 py-2 d-flex align-items-center justify-content-center" style="border-radius: 8px;">
+                            <i class="fas fa-tachometer-alt me-2"></i> Dashboard
+                        </a>
+                    @else
+                        <div class="d-flex flex-column gap-2">
                             <a href="{{ url('/register') }}" class="btn theme-btn w-100 py-2 fw-semibold d-flex align-items-center justify-content-center" style="border-radius: 8px; font-size: 15px;">
                                 <i class="fas fa-user-plus me-2"></i> Register
                             </a>
@@ -170,29 +175,35 @@
                                 <i class="fas fa-sign-in-alt me-2"></i> Login
                             </a>
                         </div>
-                                    </div>
+                    @endauth
+                </div>
             </div>
 
             <div class="header-button-group d-flex align-items-center">
-                                    <!-- Desktop buttons -->
 @auth
-                    <a href="{{ url('/dashboard') }}" class="btn theme-btn header-nav-btn d-none d-lg-inline-block px-3 py-2 fw-semibold" style="border-radius: 6px;">
-                        <i class="fas fa-tachometer-alt me-1"></i> Dashboard
-                    </a>
+                <!-- Desktop button -->
+                <a href="{{ url('/dashboard') }}" class="btn theme-btn header-nav-btn d-none d-lg-inline-block px-3 py-2 fw-semibold" style="border-radius: 6px;">
+                    <i class="fas fa-tachometer-alt me-1"></i> Dashboard
+                </a>
+                <!-- Mobile button -->
+                <a href="{{ url('/dashboard') }}" class="btn theme-btn mobile-header-auth-btn d-inline-flex d-lg-none align-items-center" style="border-radius: 6px; font-size: 13px; padding: 6px 12px !important;">
+                    <i class="fas fa-tachometer-alt me-1"></i> Dashboard
+                </a>
 @else
-                    <a href="{{ url('/login') }}" class="btn btn-outline-light header-nav-btn d-none d-lg-inline-block px-3 py-2 fw-semibold" style="border-radius: 6px; border: 1.5px solid rgba(255,255,255,0.4); color: #fff;">
-                        <i class="fas fa-sign-in-alt me-1"></i> Login
-                    </a>
-                    <a href="{{ url('/register') }}" class="btn theme-btn header-nav-btn d-none d-lg-inline-block px-3 py-2 fw-semibold" style="border-radius: 6px;">
-                        <i class="fas fa-user-plus me-1"></i> Register
-                    </a>
-@endauth
+                <!-- Desktop buttons -->
+                <a href="{{ url('/login') }}" class="btn btn-outline-light header-nav-btn d-none d-lg-inline-block px-3 py-2 fw-semibold" style="border-radius: 6px; border: 1.5px solid rgba(255,255,255,0.4); color: #fff;">
+                    <i class="fas fa-sign-in-alt me-1"></i> Login
+                </a>
+                <a href="{{ url('/register') }}" class="btn theme-btn header-nav-btn d-none d-lg-inline-block px-3 py-2 fw-semibold" style="border-radius: 6px;">
+                    <i class="fas fa-user-plus me-1"></i> Register
+                </a>
 
-                    <!-- Mobile top navbar: Clean Login button -->
-                    <a href="{{ url('/login') }}" class="btn btn-outline-light mobile-header-auth-btn d-inline-flex d-lg-none align-items-center" style="border-radius: 6px; border: 1.5px solid rgba(255,255,255,0.6); color: #fff; font-size: 13px; padding: 6px 14px; font-weight: 600;">
-                        <i class="fas fa-sign-in-alt me-1"></i> Login
-                    </a>
-                                <!-- Mobile 3-dot Menu Toggle Button (Strictly Mobile Only) -->
+                <!-- Mobile top navbar: Clean Login button -->
+                <a href="{{ url('/login') }}" class="btn btn-outline-light mobile-header-auth-btn d-inline-flex d-lg-none align-items-center" style="border-radius: 6px; border: 1.5px solid rgba(255,255,255,0.6); color: #fff; font-size: 13px; padding: 6px 14px; font-weight: 600;">
+                    <i class="fas fa-sign-in-alt me-1"></i> Login
+                </a>
+@endauth
+                <!-- Mobile 3-dot Menu Toggle Button (Strictly Mobile Only) -->
                 <button class="sidebar-btn ms-2 d-inline-flex d-lg-none" type="button" aria-label="Toggle Navigation">
                     <i class="fas fa-ellipsis-v" aria-hidden="true"></i>
                 </button>
@@ -201,18 +212,25 @@
     </div>
 </header>
 
-        <section class="banner-section" data-background="{{ url('/') }}/web/img/banner/banner.jpg">
+        <section class="banner-section" data-background="{{ asset('web/img/banner/banner.jpg') }}" style="background-color: #0d0d16; background-image: url('{{ asset('web/img/banner/banner.jpg') }}'); background-repeat: no-repeat; background-size: cover; background-position: center;">
         <div class="container py-0 my-0 my-lg-5 py-lg-5">
             <div class="banner-section-wrapper">
                 <div class="row align-items-center">
                     <div class="col-lg-6 mt-4 mt-md-0">
                         <div class="banner-content">
                             <h1>
-                                {{ $settings['slider_title'] ?? 'বাল্ক এসএমএস ও ভয়েস সেবা' }}
+                                {{ $settings['slider_title'] ?? 'বাল্ক এসএমএস সেবা' }}
 
-                                <span data-typer-targets='{"targets": [
-                                                                               "Non-Masking",                                                                               "Masking",                                                                               "Voice SMS"                                                                      ]}'>
-                                </span>
+@php
+    $rawKws = $settings['slider_keywords'] ?? 'Non-Masking, Masking, Voice SMS';
+    $kwList = is_array($rawKws) ? $rawKws : array_values(array_filter(array_map('trim', explode(',', (string)$rawKws))));
+    if (empty($kwList)) {
+        $kwList = ['Non-Masking', 'Masking', 'Voice SMS'];
+    }
+    $kwJson = json_encode(['targets' => $kwList], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE);
+    $firstKw = $kwList[0];
+@endphp
+                                <span data-typer-targets='{!! $kwJson !!}'>{{ $firstKw }}</span>
                             </h1>
                             <p>
                                 আপনার ব্যবসার বার্তা এখন পৌঁছাবে আরও দ্রুত ও নির্ভরযোগ্যভাবে।
@@ -320,7 +338,7 @@
     </section>
 
     <!-- our-feature-contact-section -->
-    <section class="our-feature-section mt-xl-3" id="feature">
+    <section class="our-feature-section mt-xl-3" id="about">
         <div class="container">
             <div class="section-title text-center">
                 <h2> যোগাযোগ করুন</h2>
@@ -1146,7 +1164,7 @@
     </section>
 
     <!-- footer-section -->
-<footer class="footer-section" data-background="{{ url('/') }}/web/img/footer/footer-bg.png">
+<footer class="footer-section" id="contact" data-background="{{ asset('web/img/footer/footer-bg.png') }}" style="background-color: #0b0b13; background-image: url('{{ asset('web/img/footer/footer-bg.png') }}'); background-repeat: no-repeat; background-size: cover;">
     <div class="container">
         <div class="row align-items-center pb-4">
             <div class="col-12 col-md-6">
