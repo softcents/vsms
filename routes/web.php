@@ -18,6 +18,7 @@ Route::get("/customer/login", fn () => redirect("/login"));
 Route::get("/customer", fn () => redirect("/"));
 Route::get("/user/login", fn () => redirect("/login"));
 
+Route::view("/", "welcome")->name("home");
 Route::view("/terms", "terms")->name("terms");
 Route::view("/docs", "docs")->name("docs");
 
