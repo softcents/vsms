@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
-    <title>White Info BD Voice SMS Gateway — REST API Documentation</title>
-    <meta name="description" content="Official REST API Documentation for White Info BD Voice SMS Gateway. High-speed, carrier-grade Voice Broadcast & OTP telephony with RESTful endpoints.">
+    <title>Voice SMS BD Gateway — REST API Documentation</title>
+    <meta name="description" content="Official REST API Documentation for Voice SMS BD Gateway. High-speed, carrier-grade Voice Broadcast & OTP telephony with RESTful endpoints.">
     <link rel="icon" type="image/png" href="/favicon.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -882,7 +882,7 @@
     <aside class="sidebar" id="sidebar">
         <div class="sidebar-brand">
             <a href="/">
-                <img src="/logo.png" alt="White Info BD" class="brand-logo-img" onerror="this.onerror=null; this.src='/logo-dark.svg';">
+                <img src="/logo.png" alt="Voice SMS BD" class="brand-logo-img" onerror="this.onerror=null; this.src='/logo-dark.svg';">
             </a>
             <span class="brand-badge">Voice API</span>
             <button class="sidebar-close-btn" onclick="closeSidebar()" aria-label="Close sidebar">
@@ -940,8 +940,24 @@
                 <div class="topbar-badge">Telephony Gateway Operational</div>
             </div>
             <div class="topbar-right">
-                <a href="/login" class="btn-topbar btn-topbar-secondary">Client Portal</a>
-                <a href="/user/developers/api-tokens" class="btn-topbar btn-topbar-primary">Get API Token</a>
+                @if(auth()->check())
+                    @if(auth()->user()->isAdmin())
+                        <a href="/superadmin" class="btn-topbar btn-topbar-secondary">Super Admin Panel</a>
+                        <a href="/superadmin/customers" class="btn-topbar btn-topbar-primary">Manage Customers</a>
+                    @elseif(auth()->user()->isDirectSp() || auth()->user()->isSp())
+                        <a href="/sp" class="btn-topbar btn-topbar-secondary">Reseller Portal</a>
+                        <a href="/sp/customers" class="btn-topbar btn-topbar-primary">Manage Customers</a>
+                    @elseif(auth()->user()->isSsp())
+                        <a href="/ssp" class="btn-topbar btn-topbar-secondary">Sub-Reseller Portal</a>
+                        <a href="/ssp/customers" class="btn-topbar btn-topbar-primary">Manage Customers</a>
+                    @else
+                        <a href="/dashboard" class="btn-topbar btn-topbar-secondary">Customer Portal</a>
+                        <a href="/developers/api-tokens" class="btn-topbar btn-topbar-primary">Get API Token</a>
+                    @endif
+                @else
+                    <a href="/login" class="btn-topbar btn-topbar-secondary">Client Portal</a>
+                    <a href="/login" class="btn-topbar btn-topbar-primary">Get API Token</a>
+                @endif
             </div>
         </header>
 
@@ -950,7 +966,7 @@
 
             <!-- Hero Section -->
             <section class="hero-section" id="overview">
-                <h1 class="hero-title">White Info BD Voice SMS REST API</h1>
+                <h1 class="hero-title">Voice SMS BD REST API</h1>
                 <p class="hero-subtitle">
                     Fast, carrier-grade programmatic voice broadcasting and voice OTP calls. Easily trigger automated pre-recorded audio messages, interactive IVR broadcasts, and real-time OTP verification calls directly from your website, CRM, or app.
                 </p>
@@ -1005,7 +1021,7 @@ Content-Type: application/json</pre>
                     <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="flex-shrink: 0; margin-top: 2px;"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
                     <div>
                         <strong>Base API URL:</strong><br>
-                        <code>https://voicesms.whiteinfobd.com/api</code>
+                        <code>https://vsms.softcents.com/api</code>
                     </div>
                 </div>
             </section>
@@ -1207,6 +1223,26 @@ Content-Type: application/json</pre>
                         </a>
                     </div>
 
+                    <!-- WHMCS Billing & Provisioning Module -->
+                    <div style="background: #ffffff; border: 1px solid var(--border); border-radius: 14px; padding: 22px 20px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; justify-content: space-between;">
+                        <div>
+                            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+                                <div style="width: 42px; height: 42px; border-radius: 10px; background: #eef2ff; display: flex; align-items: center; justify-content: center;">
+                                    <svg width="24" height="24" fill="#4f46e5" viewBox="0 0 24 24"><path d="M20 6H4c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 10H4V8h16v8zM6 10h6v2H6v-2zm8 0h4v4h-4v-4z"/></svg>
+                                </div>
+                                <span style="font-size: 11px; font-weight: 700; color: #4f46e5; background: #e0e7ff; padding: 3px 8px; border-radius: 12px;">v1.0.0</span>
+                            </div>
+                            <h3 style="font-size: 16px; font-weight: 700; color: var(--text-main); margin-bottom: 6px;">WHMCS Provisioning Module</h3>
+                            <p style="font-size: 13px; color: var(--text-muted); line-height: 1.5; margin-bottom: 16px;">
+                                Sell Voice SMS packages, reseller accounts &amp; wallet top-ups in WHMCS with instant auto-provisioning, renewals, and 1-Click SSO.
+                            </p>
+                        </div>
+                        <a href="/download-module/whmcs-provisioning" download class="btn-topbar btn-topbar-primary" style="justify-content: center; width: 100%; background: #4f46e5;">
+                            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                            Download Provisioning (.zip)
+                        </a>
+                    </div>
+
                     <!-- Perfex CRM Module -->
                     <div style="background: #ffffff; border: 1px solid var(--border); border-radius: 14px; padding: 22px 20px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; justify-content: space-between;">
                         <div>
@@ -1257,7 +1293,7 @@ Content-Type: application/json</pre>
                         <div style="background: #ffffff; border: 1px solid var(--border); border-radius: 10px; padding: 18px;">
                             <strong style="color: #2563eb; font-size: 15px;">1. WordPress & WooCommerce Installation:</strong>
                             <ol style="margin: 10px 0 0 20px; line-height: 1.8;">
-                                <li>Download the <code>whiteinfobd-voice-wordpress.zip</code> file above.</li>
+                                <li>Download the <code>softcents-voice-wordpress.zip</code> file above.</li>
                                 <li>Log in to your WordPress Dashboard &rarr; Navigate to <strong>Plugins &rarr; Add New Plugin &rarr; Upload Plugin</strong>.</li>
                                 <li>Choose the zip file, click <strong>Install Now</strong>, and then click <strong>Activate Plugin</strong>.</li>
                                 <li>Navigate to <strong>Settings &rarr; Voice SMS Gateway</strong>.</li>
@@ -1269,10 +1305,10 @@ Content-Type: application/json</pre>
                         <div style="background: #ffffff; border: 1px solid var(--border); border-radius: 10px; padding: 18px;">
                             <strong style="color: #d97706; font-size: 15px;">2. WHMCS Addon Module Installation:</strong>
                             <ol style="margin: 10px 0 0 20px; line-height: 1.8;">
-                                <li>Download <code>whiteinfobd-voice-whmcs.zip</code> and extract the contents.</li>
+                                <li>Download <code>softcents-voice-whmcs.zip</code> and extract the contents.</li>
                                 <li>Upload the <code>modules/</code> and <code>includes/</code> folders directly to your WHMCS root directory.</li>
                                 <li>Log in to your WHMCS Admin Area &rarr; Navigate to <strong>System Settings (or Setup) &rarr; Addon Modules</strong>.</li>
-                                <li>Find <strong>White Info BD Voice SMS Addon</strong> and click <strong>Activate</strong>.</li>
+                                <li>Find <strong>Voice SMS BD Voice SMS Addon</strong> and click <strong>Activate</strong>.</li>
                                 <li>Click <strong>Configure</strong>, select Full Administrator access, and enter your <strong>API Token</strong>, <strong>Caller ID</strong>, and <strong>Audio IDs</strong>.</li>
                             </ol>
                         </div>
@@ -1281,10 +1317,10 @@ Content-Type: application/json</pre>
                         <div style="background: #ffffff; border: 1px solid var(--border); border-radius: 10px; padding: 18px;">
                             <strong style="color: #059669; font-size: 15px;">3. Perfex CRM Module Installation:</strong>
                             <ol style="margin: 10px 0 0 20px; line-height: 1.8;">
-                                <li>Download <code>whiteinfobd-voice-perfex.zip</code>.</li>
-                                <li>Extract and upload the <code>whiteinfobd_voice</code> folder into your Perfex CRM <code>modules/</code> directory.</li>
+                                <li>Download <code>softcents-voice-perfex.zip</code>.</li>
+                                <li>Extract and upload the <code>softcents_voice</code> folder into your Perfex CRM <code>modules/</code> directory.</li>
                                 <li>Log in to Perfex CRM as Administrator &rarr; Go to <strong>Setup &rarr; Modules</strong>.</li>
-                                <li>Locate <strong>White Info BD Voice SMS</strong> and click <strong>Activate</strong>.</li>
+                                <li>Locate <strong>Voice SMS BD Voice SMS</strong> and click <strong>Activate</strong>.</li>
                                 <li>Configure your API Key and default Audio ID under Settings.</li>
                             </ol>
                         </div>
@@ -1293,10 +1329,10 @@ Content-Type: application/json</pre>
                         <div style="background: #ffffff; border: 1px solid var(--border); border-radius: 10px; padding: 18px;">
                             <strong style="color: #db2777; font-size: 15px;">4. Rise CRM Plugin Installation:</strong>
                             <ol style="margin: 10px 0 0 20px; line-height: 1.8;">
-                                <li>Download <code>whiteinfobd-voice-rise.zip</code>.</li>
-                                <li>Extract and upload the <code>Whiteinfobd_Voice</code> folder into your Rise CRM <code>plugins/</code> directory.</li>
+                                <li>Download <code>softcents-voice-rise.zip</code>.</li>
+                                <li>Extract and upload the <code>Softcents_Voice</code> folder into your Rise CRM <code>plugins/</code> directory.</li>
                                 <li>Log in as Admin &rarr; Navigate to <strong>Settings &rarr; Plugins</strong>.</li>
-                                <li>Find the <strong>White Info BD Voice SMS & Calling</strong> plugin and toggle it to <strong>Active</strong>.</li>
+                                <li>Find the <strong>Voice SMS BD Voice SMS & Calling</strong> plugin and toggle it to <strong>Active</strong>.</li>
                                 <li>Enter your credentials to start dispatching automated voice calls.</li>
                             </ol>
                         </div>
@@ -1318,7 +1354,7 @@ Content-Type: application/json</pre>
                     <div class="endpoint-header">
                         <div class="endpoint-path-wrap">
                             <span class="badge-method get">GET</span>
-                            <span>https://voicesms.whiteinfobd.com/api/calls/send</span>
+                            <span>https://vsms.softcents.com/api/calls/send</span>
                         </div>
                         <span style="font-size: 12px; font-weight: 600; color: #0284c7;">Browser Address Bar Friendly</span>
                     </div>
@@ -1386,7 +1422,7 @@ Content-Type: application/json</pre>
                                 <button class="copy-btn" onclick="copyParentCode(this)">Copy URL</button>
                             </div>
                             <div class="code-content">
-<pre>https://voicesms.whiteinfobd.com/api/calls/send?api_key=YOUR_API_TOKEN&caller_id=1&audio_id=12&phone_number=01329646689</pre>
+<pre>https://vsms.softcents.com/api/calls/send?api_key=YOUR_API_TOKEN&caller_id=1&audio_id=12&phone_number=01329646689</pre>
                             </div>
                         </div>
 
@@ -1401,7 +1437,7 @@ Content-Type: application/json</pre>
                                 <button class="copy-btn" onclick="copyParentCode(this)">Copy</button>
                             </div>
                             <div class="code-content" id="get-call-curl">
-<pre>curl -X GET "https://voicesms.whiteinfobd.com/api/calls/send?api_key=YOUR_API_TOKEN&caller_id=1&audio_id=12&phone_number=01329646689"</pre>
+<pre>curl -X GET "https://vsms.softcents.com/api/calls/send?api_key=YOUR_API_TOKEN&caller_id=1&audio_id=12&phone_number=01329646689"</pre>
                             </div>
                             <div class="code-content" id="get-call-php" style="display: none;">
 <pre>&lt;?php
@@ -1411,7 +1447,7 @@ $callerId = 1;
 $audioId  = 12;
 $phone    = "01329646689";
 
-$url = "https://voicesms.whiteinfobd.com/api/calls/send?api_key={$apiKey}&caller_id={$callerId}&audio_id={$audioId}&phone_number={$phone}";
+$url = "https://vsms.softcents.com/api/calls/send?api_key={$apiKey}&caller_id={$callerId}&audio_id={$audioId}&phone_number={$phone}";
 
 $response = file_get_contents($url);
 echo $response;
@@ -1420,7 +1456,7 @@ echo $response;
                             <div class="code-content" id="get-call-py" style="display: none;">
 <pre>import requests
 
-url = "https://voicesms.whiteinfobd.com/api/calls/send"
+url = "https://vsms.softcents.com/api/calls/send"
 params = {
     "api_key": "YOUR_API_TOKEN",
     "caller_id": 1,
@@ -1474,7 +1510,7 @@ print(response.json())</pre>
                     <div class="endpoint-header">
                         <div class="endpoint-path-wrap">
                             <span class="badge-method post">POST</span>
-                            <span>https://voicesms.whiteinfobd.com/api/calls</span>
+                            <span>https://vsms.softcents.com/api/calls</span>
                         </div>
                         <span style="font-size: 12px; font-weight: 600; color: #16a34a;">Content-Type: application/json</span>
                     </div>
@@ -1565,7 +1601,7 @@ print(response.json())</pre>
                     <div class="endpoint-header">
                         <div class="endpoint-path-wrap">
                             <span class="badge-method get">GET</span>
-                            <span>https://voicesms.whiteinfobd.com/api/otp/send</span>
+                            <span>https://vsms.softcents.com/api/otp/send</span>
                         </div>
                         <span style="font-size: 12px; font-weight: 600; color: #0284c7;">Browser Address Bar Friendly</span>
                     </div>
@@ -1627,7 +1663,7 @@ print(response.json())</pre>
                                 <button class="copy-btn" onclick="copyParentCode(this)">Copy URL</button>
                             </div>
                             <div class="code-content">
-<pre>https://voicesms.whiteinfobd.com/api/otp/send?api_key=YOUR_API_TOKEN&caller_id=1&code=582914&recipient=01329646689</pre>
+<pre>https://vsms.softcents.com/api/otp/send?api_key=YOUR_API_TOKEN&caller_id=1&code=582914&recipient=01329646689</pre>
                             </div>
                         </div>
 
@@ -1638,7 +1674,7 @@ print(response.json())</pre>
                                 <button class="copy-btn" onclick="copyParentCode(this)">Copy</button>
                             </div>
                             <div class="code-content">
-<pre>curl -X GET "https://voicesms.whiteinfobd.com/api/otp/send?api_key=YOUR_API_TOKEN&caller_id=1&code=582914&recipient=01329646689"</pre>
+<pre>curl -X GET "https://vsms.softcents.com/api/otp/send?api_key=YOUR_API_TOKEN&caller_id=1&code=582914&recipient=01329646689"</pre>
                             </div>
                         </div>
 
@@ -1681,7 +1717,7 @@ print(response.json())</pre>
                     <div class="endpoint-header">
                         <div class="endpoint-path-wrap">
                             <span class="badge-method post">POST</span>
-                            <span>https://voicesms.whiteinfobd.com/api/otp</span>
+                            <span>https://vsms.softcents.com/api/otp</span>
                         </div>
                         <span style="font-size: 12px; font-weight: 600; color: #16a34a;">Content-Type: application/json</span>
                     </div>
@@ -1763,7 +1799,7 @@ print(response.json())</pre>
                     <div class="endpoint-header">
                         <div class="endpoint-path-wrap">
                             <span class="badge-method get">GET</span>
-                            <span>https://voicesms.whiteinfobd.com/api/account/balance</span>
+                            <span>https://vsms.softcents.com/api/account/balance</span>
                         </div>
                         <span style="font-size: 12px; font-weight: 600; color: #0284c7;">Authentication Required</span>
                     </div>
@@ -1802,7 +1838,7 @@ print(response.json())</pre>
                     <div class="endpoint-header">
                         <div class="endpoint-path-wrap">
                             <span class="badge-method get">GET</span>
-                            <span>https://voicesms.whiteinfobd.com/api/callers</span>
+                            <span>https://vsms.softcents.com/api/callers</span>
                         </div>
                         <span style="font-size: 12px; font-weight: 600; color: #0284c7;">Query Parameters: page, per_page</span>
                     </div>
@@ -1848,7 +1884,7 @@ print(response.json())</pre>
                     <div class="endpoint-header">
                         <div class="endpoint-path-wrap">
                             <span class="badge-method get">GET</span>
-                            <span>https://voicesms.whiteinfobd.com/api/audio</span>
+                            <span>https://vsms.softcents.com/api/audio</span>
                         </div>
                         <span style="font-size: 12px; font-weight: 600; color: #0284c7;">Query Parameters: type (upload/tts), page</span>
                     </div>
@@ -1893,7 +1929,7 @@ print(response.json())</pre>
                     <div class="endpoint-header">
                         <div class="endpoint-path-wrap">
                             <span class="badge-method post">POST</span>
-                            <span>https://voicesms.whiteinfobd.com/api/audio</span>
+                            <span>https://vsms.softcents.com/api/audio</span>
                         </div>
                         <span style="font-size: 12px; font-weight: 600; color: #16a34a;">Content-Type: multipart/form-data</span>
                     </div>
@@ -1949,7 +1985,7 @@ print(response.json())</pre>
                     <div class="endpoint-header">
                         <div class="endpoint-path-wrap">
                             <span class="badge-method get">GET</span>
-                            <span>https://voicesms.whiteinfobd.com/api/calls</span>
+                            <span>https://vsms.softcents.com/api/calls</span>
                         </div>
                         <span style="font-size: 12px; font-weight: 600; color: #0284c7;">Query Parameters: page, per_page</span>
                     </div>
@@ -2346,7 +2382,7 @@ print(response.json())</pre>
                                     <td><code style="color: #dc2626; font-weight: 700;">500 Error</code></td>
                                     <td>Server Error</td>
                                     <td>Internal SIP or telephony routing failure.</td>
-                                    <td>Retry request or contact White Info BD technical support.</td>
+                                    <td>Retry request or contact Voice SMS BD technical support.</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -2379,7 +2415,7 @@ print(response.json())</pre>
 <pre>&lt;?php
 
 $apiKey = "YOUR_API_TOKEN";
-$url = "https://voicesms.whiteinfobd.com/api/calls";
+$url = "https://vsms.softcents.com/api/calls";
 
 $data = [
     "caller_id"    => 1,
@@ -2409,7 +2445,7 @@ echo "Status: {$httpCode}\nResponse: {$response}\n";
 <pre>import requests
 
 api_key = "YOUR_API_TOKEN"
-url = "https://voicesms.whiteinfobd.com/api/calls"
+url = "https://vsms.softcents.com/api/calls"
 
 payload = {
     "caller_id": 1,
@@ -2432,7 +2468,7 @@ print("Response:", response.json())</pre>
 <pre>const axios = require('axios');
 
 const apiKey = 'YOUR_API_TOKEN';
-const url = 'https://voicesms.whiteinfobd.com/api/calls';
+const url = 'https://vsms.softcents.com/api/calls';
 
 const payload = {
   caller_id: 1,
@@ -2466,7 +2502,7 @@ class Program
     static async Task Main()
     {
         var client = new HttpClient();
-        var url = "https://voicesms.whiteinfobd.com/api/calls";
+        var url = "https://vsms.softcents.com/api/calls";
         var apiKey = "YOUR_API_TOKEN";
 
         client.DefaultRequestHeaders.Add("Authorization", $"Bearer {apiKey}");
@@ -2554,19 +2590,19 @@ class Program
                     <div style="border: 1px solid var(--border); padding: 18px; border-radius: 12px; background: #ffffff;">
                         <div style="font-weight: 700; font-size: 15px; margin-bottom: 6px; color: var(--text-main);">Technical Helpdesk</div>
                         <p style="font-size: 13.5px; color: var(--text-muted); margin-bottom: 12px;">Submit tickets directly through your customer portal.</p>
-                        <a href="/user/support" style="color: var(--primary); font-weight: 600; text-decoration: none; font-size: 13.5px;">Open Support Ticket &rarr;</a>
+                        <a href="/support/support-tickets" style="color: var(--primary); font-weight: 600; text-decoration: none; font-size: 13.5px;">Open Support Ticket &rarr;</a>
                     </div>
                     <div style="border: 1px solid var(--border); padding: 18px; border-radius: 12px; background: #ffffff;">
-                        <div style="font-weight: 700; font-size: 15px; margin-bottom: 6px; color: var(--text-main);">White Info BD Official</div>
-                        <p style="font-size: 13.5px; color: var(--text-muted); margin-bottom: 12px;">Email: support@whiteinfobd.com<br>Web: whiteinfobd.com</p>
-                        <a href="https://whiteinfobd.com" target="_blank" style="color: var(--primary); font-weight: 600; text-decoration: none; font-size: 13.5px;">Visit Website &rarr;</a>
+                        <div style="font-weight: 700; font-size: 15px; margin-bottom: 6px; color: var(--text-main);">Voice SMS BD Official</div>
+                        <p style="font-size: 13.5px; color: var(--text-muted); margin-bottom: 12px;">Email: support@softcents.com<br>Web: vsms.softcents.com</p>
+                        <a href="https://vsms.softcents.com" target="_blank" style="color: var(--primary); font-weight: 600; text-decoration: none; font-size: 13.5px;">Visit Website &rarr;</a>
                     </div>
                 </div>
             </section>
 
             <!-- Footer -->
             <footer class="docs-footer">
-                <div>&copy; 2026 White Info BD. All rights reserved. Carrier-grade Voice SMS & IVR Gateway.</div>
+                <div>&copy; 2026 Voice SMS BD. All rights reserved. Carrier-grade Voice SMS & IVR Gateway.</div>
                 <div style="display: flex; gap: 16px;">
                     <a href="/terms" style="color: var(--text-dim); text-decoration: none;">Terms of Service</a>
                     <a href="/login" style="color: var(--text-dim); text-decoration: none;">Customer Login</a>
@@ -2665,21 +2701,21 @@ class Program
             const otpCode = document.getElementById('genOtpCode').value.trim() || '582914';
 
             // Browser Call URL (GET)
-            const browserCallUrl = `https://voicesms.whiteinfobd.com/api/calls/send?api_key=${encodeURIComponent(token)}&caller_id=${callerId}&audio_id=${audioId}&phone_number=${encodeURIComponent(phone)}`;
+            const browserCallUrl = `https://vsms.softcents.com/api/calls/send?api_key=${encodeURIComponent(token)}&caller_id=${callerId}&audio_id=${audioId}&phone_number=${encodeURIComponent(phone)}`;
             const browserCallEl = document.getElementById('liveBrowserCallUrl');
             if (browserCallEl) browserCallEl.innerText = browserCallUrl;
             const linkCall = document.getElementById('liveBrowserCallLink');
             if (linkCall) linkCall.href = browserCallUrl;
 
             // Browser OTP URL (GET)
-            const browserOtpUrl = `https://voicesms.whiteinfobd.com/api/otp/send?api_key=${encodeURIComponent(token)}&caller_id=${callerId}&code=${otpCode}&recipient=${encodeURIComponent(phone)}`;
+            const browserOtpUrl = `https://vsms.softcents.com/api/otp/send?api_key=${encodeURIComponent(token)}&caller_id=${callerId}&code=${otpCode}&recipient=${encodeURIComponent(phone)}`;
             const browserOtpEl = document.getElementById('liveBrowserOtpUrl');
             if (browserOtpEl) browserOtpEl.innerText = browserOtpUrl;
             const linkOtp = document.getElementById('liveBrowserOtpLink');
             if (linkOtp) linkOtp.href = browserOtpUrl;
 
             // cURL Call
-            const curlCode = `curl -X POST "https://voicesms.whiteinfobd.com/api/calls" \\
+            const curlCode = `curl -X POST "https://vsms.softcents.com/api/calls" \\
   -H "Authorization: Bearer ${token}" \\
   -H "Accept: application/json" \\
   -H "Content-Type: application/json" \\
@@ -2695,7 +2731,7 @@ class Program
 `$curl = curl_init();
 
 curl_setopt_array($curl, [
-  CURLOPT_URL => "https://voicesms.whiteinfobd.com/api/calls",
+  CURLOPT_URL => "https://vsms.softcents.com/api/calls",
   CURLOPT_RETURNTRANSFER => true,
   CURLOPT_CUSTOMREQUEST => "POST",
   CURLOPT_POSTFIELDS => json_encode([
@@ -2718,7 +2754,7 @@ echo $response;`;
             // Python Call
             const pythonCode = `import requests
 
-url = "https://voicesms.whiteinfobd.com/api/calls"
+url = "https://vsms.softcents.com/api/calls"
 headers = {
     "Authorization": "Bearer ${token}",
     "Accept": "application/json",
@@ -2737,7 +2773,7 @@ print(response.json())`;
             // Node.js Call
             const nodeCode = `const axios = require('axios');
 
-axios.post('https://voicesms.whiteinfobd.com/api/calls', {
+axios.post('https://vsms.softcents.com/api/calls', {
   caller_id: ${callerId},
   audio_id: ${audioId},
   phone_number: '${phone}'
@@ -2753,7 +2789,7 @@ axios.post('https://voicesms.whiteinfobd.com/api/calls', {
             document.getElementById('liveNodeCode').innerText = nodeCode;
 
             // OTP Call cURL
-            const otpCurl = `curl -X POST "https://voicesms.whiteinfobd.com/api/otp" \\
+            const otpCurl = `curl -X POST "https://vsms.softcents.com/api/otp" \\
   -H "Authorization: Bearer ${token}" \\
   -H "Accept: application/json" \\
   -H "Content-Type: application/json" \\

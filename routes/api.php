@@ -15,6 +15,8 @@ use App\Http\Controllers\Api\OtpController;
 use App\Http\Controllers\Api\TemplateController;
 use App\Http\Controllers\Api\TTS\ArtistController;
 use App\Http\Controllers\Api\TTS\LanguageController;
+use App\Http\Controllers\Api\WhmcsProvisioningController;
+use App\Http\Controllers\SsoController;
 use App\Http\Middleware\EnsureApiIpWhitelisted;
 use Illuminate\Support\Facades\Route;
 
@@ -33,7 +35,7 @@ Route::group(['middleware' => ['auth:sanctum', EnsureApiIpWhitelisted::class]], 
     Route::apiResource('templates', TemplateController::class);
     Route::apiResource('callers', CallerController::class)->only('index');
     Route::apiResource('campaigns', CampaignController::class);
-    Route::apiResource('calls', CallController::class)->only(['index', 'store']);
+    Route::apiResource('calls', CallController::class)->only(['index', 'store', 'show']);
     Route::get('calls/send', [CallController::class, 'store'])->name('calls.send');
 
     Route::apiResource('otp', OtpController::class)->only('index', 'store');
@@ -45,6 +47,25 @@ Route::group(['middleware' => ['auth:sanctum', EnsureApiIpWhitelisted::class]], 
     Route::group(['prefix' => 'tts'], function () {
         Route::apiResource('languages', LanguageController::class)->only(['index', 'show']);
         Route::apiResource('artists', ArtistController::class)->only(['index', 'show']);
+    });
+
+    // Single Sign-On (SSO) Token Generation for WHMCS / External Portals
+    Route::post('sso/token', [SsoController::class, 'generateToken'])->name('sso.token');
+    Route::get('sso/token', [SsoController::class, 'generateToken'])->name('sso.token.get');
+
+    // WHMCS Billing & Provisioning API (Admin & Resellers)
+    Route::prefix('whmcs')->name('whmcs.')->group(function () {
+        Route::get('/ping', [WhmcsProvisioningController::class, 'ping'])->name('ping');
+        Route::get('/resources', [WhmcsProvisioningController::class, 'resources'])->name('resources');
+        Route::get('/accounts/lookup', [WhmcsProvisioningController::class, 'lookup'])->name('accounts.lookup');
+        Route::post('/accounts', [WhmcsProvisioningController::class, 'provision'])->name('accounts.provision');
+        Route::get('/accounts/{userId}', [WhmcsProvisioningController::class, 'show'])->whereNumber('userId')->name('accounts.show');
+        Route::post('/accounts/{userId}/credit', [WhmcsProvisioningController::class, 'credit'])->whereNumber('userId')->name('accounts.credit');
+        Route::post('/accounts/{userId}/suspend', [WhmcsProvisioningController::class, 'suspend'])->whereNumber('userId')->name('accounts.suspend');
+        Route::post('/accounts/{userId}/unsuspend', [WhmcsProvisioningController::class, 'unsuspend'])->whereNumber('userId')->name('accounts.unsuspend');
+        Route::post('/accounts/{userId}/terminate', [WhmcsProvisioningController::class, 'terminate'])->whereNumber('userId')->name('accounts.terminate');
+        Route::put('/accounts/{userId}/package', [WhmcsProvisioningController::class, 'changePackage'])->whereNumber('userId')->name('accounts.package');
+        Route::put('/accounts/{userId}/password', [WhmcsProvisioningController::class, 'changePassword'])->whereNumber('userId')->name('accounts.password');
     });
 });
 

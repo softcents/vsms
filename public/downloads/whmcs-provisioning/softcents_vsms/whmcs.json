@@ -1,0 +1,22 @@
+{
+  "schema": "1.0",
+  "type": "whmcs-servers",
+  "name": "softcents_vsms",
+  "license": "proprietary",
+  "category": "communications",
+  "description": {
+    "name": "Softcents Voice SMS",
+    "tagline": "Sell & Auto-Provision Voice SMS Accounts, Resellers & Balance Credits via WHMCS",
+    "long": "Official WHMCS Provisioning & Billing Module for Softcents Voice SMS Platform (vsms.softcents.com). Supports instant order provisioning, balance top-ups, recurring renewal credits, tariff plan & caller ID assignment, suspend/unsuspend/terminate, password sync, and one-click Single Sign-On (SSO)."
+  },
+  "support": {
+    "homepage": "https://vsms.softcents.com",
+    "docs_url": "https://vsms.softcents.com/docs"
+  },
+  "authors": [
+    {
+      "name": "Softcents",
+      "homepage": "https://vsms.softcents.com"
+    }
+  ]
+}
