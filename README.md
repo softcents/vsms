@@ -59,17 +59,50 @@ If you discover a security vulnerability within Laravel, please send an e-mail t
 The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
 
 
-# Create Asterisk Database User
+# Call Data & CDR Access
+
+> **Note:** this server runs **FreeSWITCH**, not Asterisk. There is no
+> `asteriskcdrdb` MySQL database and no Asterisk CDR tables. The instructions
+> below describe how call data is actually stored on `vsms.softcents.com`.
+
+## Where call records live
+
+| Data | Location |
+| --- | --- |
+| Call records used by the application | PostgreSQL `vsms_softcents` → table `calls` |
+| Raw FreeSWITCH CDRs | `/var/log/freeswitch/cdr-csv/Master.csv` inside the `voice-pro-freeswitch` container (`mod_cdr_csv`) |
+| MySQL / MariaDB | Only `sms_panel` (SMS panel). Bound to `127.0.0.1`; not used for CDRs |
+
+The CDR module in use is `mod_cdr_csv`
+(`/etc/freeswitch/autoload_configs/cdr_csv.conf.xml`), not `mod_cdr_pg_csv`.
+
+## Read-only database user (PostgreSQL)
+
 ```bash
-mysql -u root -e "
-CREATE USER 'softcents'@'103.234.119.204' IDENTIFIED BY 'StrongPass123';
-GRANT SELECT ON asteriskcdrdb.* TO 'softcents'@'103.234.119.204';
-FLUSH PRIVILEGES;"
+sudo -u postgres psql -d vsms_softcents <<'SQL'
+CREATE ROLE softcents LOGIN PASSWORD '<strong-password>';
+GRANT CONNECT ON DATABASE vsms_softcents TO softcents;
+GRANT USAGE ON SCHEMA public TO softcents;
+GRANT SELECT ON calls TO softcents;
+SQL
 ```
 
-Verify
+Verify:
+
 ```bash
-mysql -u root -e "
-SELECT user, host FROM mysql.user WHERE user='softcents';
-SHOW GRANTS FOR 'softcents'@'103.234.119.204';"
+psql -h 127.0.0.1 -U softcents -d vsms_softcents -c "SELECT count(*) FROM calls;"
 ```
+
+The role can read `calls` only. Writes and every other table are denied.
+
+## Allowing a remote host to read
+
+Remote access is closed by default (`listen_addresses` is localhost and UFW
+blocks 5432). To allow one specific host, e.g. `103.234.119.204`:
+
+1. `postgresql.conf`: `listen_addresses = '*'`
+2. `pg_hba.conf`: `host vsms_softcents softcents 103.234.119.204/32 scram-sha-256`
+3. `ufw allow from 103.234.119.204 to any port 5432 proto tcp`
+4. Restart PostgreSQL, then confirm with `ss -ltnp | grep 5432`
+
+Never expose port 5432 to `Anywhere`.
