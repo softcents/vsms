@@ -35,3 +35,4 @@ frankenphp-worker.php
 .coverage
 /plugins/*
 .temp
+.env.backup*
