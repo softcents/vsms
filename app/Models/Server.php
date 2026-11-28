@@ -36,7 +36,7 @@ final class Server extends Model
     }
 
     /**
-     * Test FreeSWITCH ESL Connection
+     * Test SoftSWITCH ESL Connection
      *
      * @return array{success: bool, message: string}
      */
@@ -48,7 +48,7 @@ final class Server extends Model
 
         try {
             $fp = @fsockopen($host, $port, $errno, $errstr, 3);
-            if (!$fp) {
+            if (! $fp) {
                 return [
                     'success' => false,
                     'message' => "Connection failed to {$host}:{$port} - {$errstr} ({$errno})",
@@ -57,16 +57,17 @@ final class Server extends Model
 
             // Read banner
             $banner = fgets($fp);
-            if (!str_contains((string) $banner, 'auth/request')) {
+            if (! str_contains((string) $banner, 'auth/request')) {
                 fclose($fp);
+
                 return [
                     'success' => false,
-                    'message' => 'Invalid FreeSWITCH ESL handshake response: ' . $banner,
+                    'message' => 'Invalid SoftSWITCH ESL handshake response: '.$banner,
                 ];
             }
 
             // Send Auth
-            fputs($fp, "auth {$password}\n\n");
+            fwrite($fp, "auth {$password}\n\n");
             $authReply = '';
             while ($line = fgets($fp)) {
                 $authReply .= $line;
@@ -75,8 +76,9 @@ final class Server extends Model
                 }
             }
 
-            if (!str_contains($authReply, '+OK')) {
+            if (! str_contains($authReply, '+OK')) {
                 fclose($fp);
+
                 return [
                     'success' => false,
                     'message' => 'Authentication failed. Check ESL password.',
@@ -84,7 +86,7 @@ final class Server extends Model
             }
 
             // Run simple status
-            fputs($fp, "api status\n\n");
+            fwrite($fp, "api status\n\n");
             $status = '';
             while ($line = fgets($fp)) {
                 $status .= $line;
@@ -94,15 +96,17 @@ final class Server extends Model
             }
             fclose($fp);
 
+            $cleanStatus = mb_trim(str_ireplace('freeswitch', 'SoftSWITCH', $status));
+
             return [
                 'success' => true,
-                'message' => 'FreeSWITCH ESL connected successfully (+OK accepted).',
-                'status' => trim($status),
+                'message' => 'SoftSWITCH ESL connected successfully (+OK accepted).',
+                'status' => $cleanStatus,
             ];
         } catch (Throwable $e) {
             return [
                 'success' => false,
-                'message' => 'ESL Error: ' . $e->getMessage(),
+                'message' => 'ESL Error: '.$e->getMessage(),
             ];
         }
     }
@@ -131,10 +135,11 @@ final class Server extends Model
 
         try {
             $fp = @fsockopen($host, $port, $errno, $errstr, 3);
-            if (!$fp) {
+            if (! $fp) {
                 // Fallback to docker exec if direct socket fails
                 $escapedCmd = escapeshellcmd($command);
-                $output = trim(\Illuminate\Support\Facades\Process::run("sudo docker exec voice-pro-freeswitch fs_cli -x '{$escapedCmd}'")->output());
+                $output = mb_trim(\Illuminate\Support\Facades\Process::run("sudo docker exec voice-pro-freeswitch fs_cli -x '{$escapedCmd}'")->output());
+
                 return [
                     'success' => true,
                     'output' => $output,
@@ -153,12 +158,14 @@ final class Server extends Model
             $authReply = '';
             while ($line = fgets($fp)) {
                 $authReply .= $line;
-                if (trim($line) === '') break;
+                if (mb_trim($line) === '') {
+                    break;
+                }
             }
 
-            if (!str_contains($authReply, '+OK')) {
+            if (! str_contains($authReply, '+OK')) {
                 fclose($fp);
-                throw new Exception('ESL Authentication failed: ' . trim($authReply));
+                throw new Exception('ESL Authentication failed: '.mb_trim($authReply));
             }
 
             // Send command
@@ -167,8 +174,10 @@ final class Server extends Model
             $contentLength = 0;
             $reply = '';
             while ($line = fgets($fp)) {
-                $trimmed = trim($line);
-                if ($trimmed === '') break;
+                $trimmed = mb_trim($line);
+                if ($trimmed === '') {
+                    break;
+                }
                 $reply .= $line;
                 if (str_contains($line, ': ')) {
                     [$k, $v] = explode(': ', $trimmed, 2);
@@ -181,19 +190,21 @@ final class Server extends Model
             $body = '';
             if ($contentLength > 0) {
                 $bytesRead = 0;
-                while ($bytesRead < $contentLength && !feof($fp)) {
+                while ($bytesRead < $contentLength && ! feof($fp)) {
                     $chunk = fread($fp, min(4096, $contentLength - $bytesRead));
-                    if ($chunk === false) break;
+                    if ($chunk === false) {
+                        break;
+                    }
                     $body .= $chunk;
-                    $bytesRead += strlen($chunk);
+                    $bytesRead += mb_strlen($chunk);
                 }
             }
             fclose($fp);
 
-            $fullOutput = $body !== '' ? trim($body) : trim($reply);
+            $fullOutput = $body !== '' ? mb_trim($body) : mb_trim($reply);
 
             $jobUuid = null;
-            if (preg_match('/Job-UUID:\s*([a-f0-9\-]+)/i', $reply . ' ' . $body, $matches)) {
+            if (preg_match('/Job-UUID:\s*([a-f0-9\-]+)/i', $reply.' '.$body, $matches)) {
                 $jobUuid = $matches[1];
             }
 

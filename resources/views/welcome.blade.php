@@ -1,12 +1,58 @@
+@php
+    $reseller = $reseller ?? (app()->bound('tenant_reseller') ? app('tenant_reseller') : null);
+
+    if ($reseller) {
+        $resellerSettings = $reseller->getLandingPageSettings();
+        // Overlay reseller settings on top of platform defaults
+        $settings = array_merge($settings ?? [], $resellerSettings);
+
+        $brandName = (string) ($resellerSettings['brand_name'] ?: $reseller->brand_name ?: $reseller->company_name ?: $reseller->name);
+        $brandLogo = !empty($reseller->brand_logo) ? asset('storage/' . $reseller->brand_logo) : null;
+        $supportPhone = (string) (!empty($resellerSettings['phone']) ? $resellerSettings['phone'] : ($reseller->support_phone ?: $reseller->phone ?: ''));
+        $supportEmail = (string) (!empty($resellerSettings['email']) ? $resellerSettings['email'] : ($reseller->support_email ?: $reseller->email ?: ('support@' . request()->getHost())));
+        $activeHours = (string) ($resellerSettings['active_hours'] ?? '10AM - 6PM');
+
+        $loginUrl = (! empty($reseller->custom_domain) && $reseller->custom_domain_verified_at)
+            ? 'https://' . $reseller->custom_domain . '/login'
+            : url(($reseller->username ?: $reseller->id) . '/' . $reseller->id . '/login');
+
+        $registerUrl = (! empty($reseller->custom_domain) && $reseller->custom_domain_verified_at)
+            ? 'https://' . $reseller->custom_domain . '/register'
+            : url(($reseller->username ?: $reseller->id) . '/' . $reseller->id . '/register');
+
+        $homeUrl = (! empty($reseller->custom_domain) && $reseller->custom_domain_verified_at)
+            ? 'https://' . $reseller->custom_domain
+            : url('/' . ($reseller->username ?: $reseller->id));
+
+        $aboutUs = $resellerSettings['about_us'] ?? ($brandName . ' is a reliable telecom & voice messaging solution provider delivering secure connectivity, high-speed call routing, voice broadcasting, and enterprise messaging services.');
+        $copyrightText = $resellerSettings['copyright_text'] ?? ('© ' . date('Y') . ' ' . $brandName . ', all rights reserved.');
+        $facebookUrl = (string) ($resellerSettings['facebook_url'] ?? '');
+        $twitterUrl = (string) ($resellerSettings['twitter_url'] ?? '');
+        $youtubeUrl = (string) ($resellerSettings['youtube_url'] ?? '');
+    } else {
+        $brandName = (string) ($settings['brand_name'] ?? config('app.name', 'Softcents SMS'));
+        $brandLogo = file_exists(public_path('logo.png')) ? url('logo.png') : url('uploads/25/11/1763435128-702.svg');
+        $supportPhone = (string) ($settings['phone'] ?? '09617510222');
+        $supportEmail = (string) ($settings['email'] ?? 'support@softcents.com');
+        $activeHours = (string) ($settings['active_hours'] ?? '10AM - 5PM');
+        $loginUrl = url('/login');
+        $registerUrl = url('/register');
+        $homeUrl = url('/');
+        $aboutUs = $settings['about_us'] ?? 'SoftCents Systems is a trusted SMSC & Telecom Solution provider delivering secure connectivity, high-speed SMS routing, Bulk SMS, and enterprise messaging services with reliable uptime and advanced telecom automation.';
+        $copyrightText = $settings['copyright_text'] ?? ('© ' . date('Y') . ' Softcents SMS, all rights reserved.');
+        $facebookUrl = (string) ($settings['facebook_url'] ?? '');
+        $twitterUrl = (string) ($settings['twitter_url'] ?? '');
+        $youtubeUrl = (string) ($settings['youtube_url'] ?? '');
+    }
+@endphp
 <!DOCTYPE html>
 <html lang="en" dir="auto">
 <head>
     <meta charset="UTF-8" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>     Softcents SMS
- |  Softcents SMS</title>
-    <link rel="shortcut icon" type="image/x-icon" href="{{ url('/') }}/uploads/25/11/1763435128-735.svg">
+    <title>{{ $brandName }} | Voice SMS Platform</title>
+    <link rel="shortcut icon" type="image/x-icon" href="{{ $brandLogo ?: url('favicon.png') }}">
 <link rel="stylesheet" href="{{ url('/') }}/web/css/bootstrap.min.css" />
 <link rel="stylesheet" href="{{ url('/') }}/web/css/swiper-bundle.min.css" />
 <link rel="stylesheet" href="{{ url('/') }}/web/fonts/fontawesome/css/fontawesome-all.min.css" />
@@ -88,8 +134,12 @@
             <div class="row justify-content-between py-1">
                 <div class="col-md-9 contact align-self-center">
                     <ul>
-                        <li><img src="{{ url('/') }}/web/img/Calling.png" alt="Not found"> {{ $settings['phone'] ?? '09617510222' }} ({{ $settings['active_hours'] ?? '10AM - 5PM' }})</li>
-                        <li><img src="{{ url('/') }}/web/img/Message.png" alt="Not found">{{ $settings['email'] ?? 'support@softcents.com' }}</li>
+                        @if(!empty($supportPhone))
+                        <li><img src="{{ url('/') }}/web/img/Calling.png" alt="Not found"> {{ $supportPhone }}@if(!empty($activeHours)) ({{ $activeHours }})@endif</li>
+                        @endif
+                        @if(!empty($supportEmail))
+                        <li><img src="{{ url('/') }}/web/img/Message.png" alt="Not found">{{ $supportEmail }}</li>
+                        @endif
                     </ul>
                 </div>
                 <div class="col-md-3">
@@ -100,34 +150,35 @@
                                     English
                                 </button>
                                 <ul class="dropdown-menu">
-                                                                        <li><a class="dropdown-item" href="{{ url('/') }}/?lang=en">English</a></li>
-                                                                        <li><a class="dropdown-item" href="{{ url('/') }}/?lang=bn">Bengali</a></li>
-                                                                    </ul>
+                                    <li><a class="dropdown-item" href="{{ url('/') }}/?lang=en">English</a></li>
+                                    <li><a class="dropdown-item" href="{{ url('/') }}/?lang=bn">Bengali</a></li>
+                                </ul>
                             </div>
                         </div>
                         <div class="text-end social-icons align-self-center pe-0">
                             <ul>
-                                                                <li>
-                                    <a href="https://twitter.com/">
+                                @if(!empty($twitterUrl))
+                                <li>
+                                    <a href="{{ $twitterUrl }}" target="_blank" rel="noopener noreferrer">
                                         <img src="{{ url('/') }}/uploads/24/06/1717500376_665ef9d8918ad.svg" alt="icon">
                                     </a>
                                 </li>
-                                                                <li>
-                                    <a href="https://www.facebook.com/">
+                                @endif
+                                @if(!empty($facebookUrl))
+                                <li>
+                                    <a href="{{ $facebookUrl }}" target="_blank" rel="noopener noreferrer">
                                         <img src="{{ url('/') }}/uploads/24/06/1717500376_665ef9d89a329.svg" alt="icon">
                                     </a>
                                 </li>
-                                                                <li>
-                                    <a href="https://www.facebook.com/">
-                                        <img src="{{ url('/') }}/uploads/24/06/1717500376_665ef9d89ad13.svg" alt="icon">
-                                    </a>
-                                </li>
-                                                                <li>
-                                    <a href="https://www.facebook.com/">
+                                @endif
+                                @if(!empty($youtubeUrl))
+                                <li>
+                                    <a href="{{ $youtubeUrl }}" target="_blank" rel="noopener noreferrer">
                                         <img src="{{ url('/') }}/uploads/24/06/1717500376_665ef9d89b3c2.svg" alt="icon">
                                     </a>
                                 </li>
-                                                            </ul>
+                                @endif
+                            </ul>
                         </div>
                     </div>
                 </div>
@@ -137,13 +188,21 @@
 
     <div class="container clearfix header-menu">
         <div class="header-wrapper">
-            <a href="{{ url('/') }}" class="header-logo">
-                <img src="{{ url('/') }}/uploads/25/11/1763435128-702.svg" alt="header-logo" />
+            <a href="{{ $homeUrl }}" class="header-logo">
+                @if(!empty($brandLogo))
+                    <img src="{{ $brandLogo }}" alt="{{ $brandName }}" style="max-height: 48px; width: auto; object-fit: contain;" />
+                @else
+                    <span class="fs-4 fw-bold text-white tracking-wide">{{ $brandName }}</span>
+                @endif
             </a>
             <div class="header-main-menu-wrapper mobile-menu">
                 <div class="sidebar-mobile-header mobile-sidebar">
-                    <a href="{{ url('/') }}" class="header-logo header-mobile-logo">
-                        <img src="{{ url('/') }}/uploads/25/11/1763435128-702.svg" alt="header-logo" />
+                    <a href="{{ $homeUrl }}" class="header-logo header-mobile-logo">
+                        @if(!empty($brandLogo))
+                            <img src="{{ $brandLogo }}" alt="{{ $brandName }}" style="max-height: 42px; width: auto; object-fit: contain;" />
+                        @else
+                            <span class="fs-5 fw-bold text-white tracking-wide">{{ $brandName }}</span>
+                        @endif
                     </a>
 
                     <button class="sidebar-close-btn" type="button" aria-label="Close Menu">
@@ -152,12 +211,11 @@
                 </div>
 
                 <ul>
-                    <li><a href="{{ url('/') }}">Home</a></li>
-                    <li><a href="{{ url('/#about') }}">About Us</a></li>
-                    <li><a href="{{ url('/#pricing') }}">Pricing</a></li>
-                    <li><a href="{{ url('/#faqs') }}">FAQs</a></li>
-                    <li><a href="{{ url('/#') }}">Blogs</a></li>
-                    <li><a href="{{ url('/#contact') }}">Contact Us</a></li>
+                    <li><a href="{{ $homeUrl }}">Home</a></li>
+                    <li><a href="{{ $homeUrl }}#about">About Us</a></li>
+                    <li><a href="{{ $homeUrl }}#pricing">Pricing</a></li>
+                    <li><a href="{{ $homeUrl }}#faqs">FAQs</a></li>
+                    <li><a href="{{ $homeUrl }}#contact">Contact Us</a></li>
                 </ul>
 
                 <!-- Mobile Drawer Auth Buttons (Strictly Mobile Only) -->
@@ -168,10 +226,10 @@
                         </a>
                     @else
                         <div class="d-flex flex-column gap-2">
-                            <a href="{{ url('/register') }}" class="btn theme-btn w-100 py-2 fw-semibold d-flex align-items-center justify-content-center" style="border-radius: 8px; font-size: 15px;">
+                            <a href="{{ $registerUrl }}" class="btn theme-btn w-100 py-2 fw-semibold d-flex align-items-center justify-content-center" style="border-radius: 8px; font-size: 15px;">
                                 <i class="fas fa-user-plus me-2"></i> Register
                             </a>
-                            <a href="{{ url('/login') }}" class="btn btn-outline-primary w-100 py-2 fw-semibold d-flex align-items-center justify-content-center" style="border: 2px solid #4876FF; color: #4876FF; border-radius: 8px; font-size: 15px;">
+                            <a href="{{ $loginUrl }}" class="btn btn-outline-primary w-100 py-2 fw-semibold d-flex align-items-center justify-content-center" style="border: 2px solid #4876FF; color: #4876FF; border-radius: 8px; font-size: 15px;">
                                 <i class="fas fa-sign-in-alt me-2"></i> Login
                             </a>
                         </div>
@@ -191,15 +249,15 @@
                 </a>
 @else
                 <!-- Desktop buttons -->
-                <a href="{{ url('/login') }}" class="btn btn-outline-light header-nav-btn d-none d-lg-inline-block px-3 py-2 fw-semibold" style="border-radius: 6px; border: 1.5px solid rgba(255,255,255,0.4); color: #fff;">
+                <a href="{{ $loginUrl }}" class="btn btn-outline-light header-nav-btn d-none d-lg-inline-block px-3 py-2 fw-semibold" style="border-radius: 6px; border: 1.5px solid rgba(255,255,255,0.4); color: #fff;">
                     <i class="fas fa-sign-in-alt me-1"></i> Login
                 </a>
-                <a href="{{ url('/register') }}" class="btn theme-btn header-nav-btn d-none d-lg-inline-block px-3 py-2 fw-semibold" style="border-radius: 6px;">
+                <a href="{{ $registerUrl }}" class="btn theme-btn header-nav-btn d-none d-lg-inline-block px-3 py-2 fw-semibold" style="border-radius: 6px;">
                     <i class="fas fa-user-plus me-1"></i> Register
                 </a>
 
                 <!-- Mobile top navbar: Clean Login button -->
-                <a href="{{ url('/login') }}" class="btn btn-outline-light mobile-header-auth-btn d-inline-flex d-lg-none align-items-center" style="border-radius: 6px; border: 1.5px solid rgba(255,255,255,0.6); color: #fff; font-size: 13px; padding: 6px 14px; font-weight: 600;">
+                <a href="{{ $loginUrl }}" class="btn btn-outline-light mobile-header-auth-btn d-inline-flex d-lg-none align-items-center" style="border-radius: 6px; border: 1.5px solid rgba(255,255,255,0.6); color: #fff; font-size: 13px; padding: 6px 14px; font-weight: 600;">
                     <i class="fas fa-sign-in-alt me-1"></i> Login
                 </a>
 @endauth
@@ -222,10 +280,13 @@
                                 {{ $settings['slider_title'] ?? 'বাল্ক এসএমএস সেবা' }}
 
 @php
-    $rawKws = $settings['slider_keywords'] ?? 'Non-Masking, Masking, Voice SMS';
+    $rawKws = $settings['slider_keywords'] ?? 'Voice OTP, Audio Broadcast, Bulk Calling, IVR Campaign';
     $kwList = is_array($rawKws) ? $rawKws : array_values(array_filter(array_map('trim', explode(',', (string)$rawKws))));
+    $kwList = array_values(array_filter($kwList, function($item) {
+        return !stripos($item, 'masking');
+    }));
     if (empty($kwList)) {
-        $kwList = ['Non-Masking', 'Masking', 'Voice SMS'];
+        $kwList = ['Voice OTP', 'Audio Broadcast', 'Bulk Calling', 'IVR Campaign'];
     }
     $kwJson = json_encode(['targets' => $kwList], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE);
     $firstKw = $kwList[0];
@@ -422,14 +483,14 @@
                                 <div class="card product-card">
                                     <div class="flex-shrink-0">
                                         <img src="{{ url('/') }}/uploads/24/05/1716728162-403.png"
-                                            alt="NON Masking SMS" />
+                                            alt="Voice Broadcast" />
                                     </div>
                                     <div class="card-body">
-                                        <h5 class="mb-2">NON Masking SMS</h5>
-                                        <p class="mb-1">যেকোনো সাধারণ মোবাইল নম্বরে দ্রুতগতিতে বার্তা পাঠানোর সবচেয়ে সহজ মাধ্যম। নন-মাস্কিং এসএমএস সব অপারেটরে দ্রুত ডেলিভারি নিশ্চিত করে এবং OTP, নোটিফিকেশন...</p>
+                                        <h5 class="mb-2">Voice Broadcast</h5>
+                                        <p class="mb-1">যেকোনো সাধারণ মোবাইল নম্বরে প্রি-রেকর্ডেড ভয়েস বা অডিও বার্তা সহজে পাঠানোর আধুনিক মাধ্যম। সব অপারেটরে দ্রুত ডেলিভারি ও হাই কনকারেন্সি কল নিশ্চিত করে...</p>
                                         <div class="mt-4 text-center text-md-start">
-                                            <a href="{{ url('/') }}/services/1"
-                                                class="read-more">Read More <i
+                                            <a href="{{ $registerUrl }}"
+                                                class="read-more">Get Started <i
                                                     class="fas fa-arrow-right ms-2"></i></a>
                                         </div>
                                     </div>
@@ -439,14 +500,14 @@
                                 <div class="card product-card">
                                     <div class="flex-shrink-0">
                                         <img src="{{ url('/') }}/uploads/24/05/1716728176-643.png"
-                                            alt="Masking SMS" />
+                                            alt="Voice OTP Service" />
                                     </div>
                                     <div class="card-body">
-                                        <h5 class="mb-2">Masking SMS</h5>
-                                        <p class="mb-1">আপনার ব্র্যান্ড নামকে Sender ID হিসেবে ব্যবহার করে প্রফেশনালভাবে গ্রাহকের কাছে বার্তা পৌঁছানোর সেবা। মাস্কিং এসএমএস ব্যবসার বিশ্বস্ততা ও ব্র্যান্ড পরি...</p>
+                                        <h5 class="mb-2">Voice OTP Service</h5>
+                                        <p class="mb-1">গ্রাহকের কাছে তাৎক্ষণিক স্বয়ংক্রিয় ভয়েস কলের মাধ্যমে ওটিপি (OTP) ও সিকিউরিটি ভেরিফিকেশন পৌঁছে দেওয়ার নির্ভরযোগ্য মাধ্যম। SMS ফেইলার ছাড়াই শতভাগ ডেলিভারি...</p>
                                         <div class="mt-4 text-center text-md-start">
-                                            <a href="{{ url('/') }}/services/2"
-                                                class="read-more">Read More <i
+                                            <a href="{{ $registerUrl }}"
+                                                class="read-more">Get Started <i
                                                     class="fas fa-arrow-right ms-2"></i></a>
                                         </div>
                                     </div>
@@ -646,19 +707,19 @@
                         <!-- Tariff Rate Box -->
                         <div class="tariff-box p-3 rounded-3 mb-3" style="background: #f8faff; border: 1px dashed #cbd5e1;">
                             <div class="text-uppercase text-muted fw-bold mb-2 text-center" style="font-size: 11px; letter-spacing: 0.8px;">
-                                <i class="fas fa-tags me-1 text-primary"></i> SMS Tariff Rates
+                                <i class="fas fa-phone-volume me-1 text-primary"></i> Voice Call Tariff
                             </div>
                             <div class="d-flex justify-content-between align-items-center py-1 border-bottom border-light">
                                 <span class="small fw-semibold text-secondary">
-                                    <i class="fas fa-bolt text-warning me-1"></i> Non Masking:
+                                    <i class="fas fa-bolt text-warning me-1"></i> Pulse Rate:
                                 </span>
-                                <span class="fw-bold text-dark font-monospace">৳{{ $settings['plan_starter_non_masking'] ?? '0.40' }}</span>
+                                <span class="fw-bold text-dark font-monospace">৳{{ $settings['plan_starter_rate'] ?? $settings['plan_starter_non_masking'] ?? '0.35' }}</span>
                             </div>
                             <div class="d-flex justify-content-between align-items-center pt-1">
                                 <span class="small fw-semibold text-secondary">
-                                    <i class="fas fa-shield-alt text-primary me-1"></i> Masking:
+                                    <i class="fas fa-stopwatch text-primary me-1"></i> Pulse Duration:
                                 </span>
-                                <span class="fw-bold text-dark font-monospace">৳{{ $settings['plan_starter_masking'] ?? '0.80' }}</span>
+                                <span class="fw-bold text-dark font-monospace">{{ $settings['plan_starter_pulse'] ?? '15 Sec' }}</span>
                             </div>
                         </div>
 
@@ -722,10 +783,10 @@
 
                         <!-- CTA Button -->
                         <div class="mt-auto pt-2">
-                                                        <a href="{{ url('/register') }}" class="btn pricing-plan-btn-outline w-100 py-2 fw-bold rounded-pill text-uppercase" style="letter-spacing: 0.5px; font-size: 14px;">
+                            <a href="{{ $registerUrl }}" class="btn pricing-plan-btn-outline w-100 py-2 fw-bold rounded-pill text-uppercase" style="letter-spacing: 0.5px; font-size: 14px;">
                                 <i class="fas fa-shopping-cart me-1"></i> Buy Now
                             </a>
-                                                    </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -746,19 +807,19 @@
                         <!-- Tariff Rate Box -->
                         <div class="tariff-box p-3 rounded-3 mb-3" style="background: #f8faff; border: 1px dashed #cbd5e1;">
                             <div class="text-uppercase text-muted fw-bold mb-2 text-center" style="font-size: 11px; letter-spacing: 0.8px;">
-                                <i class="fas fa-tags me-1 text-primary"></i> SMS Tariff Rates
+                                <i class="fas fa-phone-volume me-1 text-primary"></i> Voice Call Tariff
                             </div>
                             <div class="d-flex justify-content-between align-items-center py-1 border-bottom border-light">
                                 <span class="small fw-semibold text-secondary">
-                                    <i class="fas fa-bolt text-warning me-1"></i> Non Masking:
+                                    <i class="fas fa-bolt text-warning me-1"></i> Pulse Rate:
                                 </span>
-                                <span class="fw-bold text-dark font-monospace">৳{{ $settings['plan_basic_non_masking'] ?? '0.39' }}</span>
+                                <span class="fw-bold text-dark font-monospace">৳{{ $settings['plan_basic_rate'] ?? $settings['plan_basic_non_masking'] ?? '0.32' }}</span>
                             </div>
                             <div class="d-flex justify-content-between align-items-center pt-1">
                                 <span class="small fw-semibold text-secondary">
-                                    <i class="fas fa-shield-alt text-primary me-1"></i> Masking:
+                                    <i class="fas fa-stopwatch text-primary me-1"></i> Pulse Duration:
                                 </span>
-                                <span class="fw-bold text-dark font-monospace">৳{{ $settings['plan_basic_masking'] ?? '0.75' }}</span>
+                                <span class="fw-bold text-dark font-monospace">{{ $settings['plan_basic_pulse'] ?? '15 Sec' }}</span>
                             </div>
                         </div>
 
@@ -822,10 +883,10 @@
 
                         <!-- CTA Button -->
                         <div class="mt-auto pt-2">
-                                                        <a href="{{ url('/register') }}" class="btn pricing-plan-btn-outline w-100 py-2 fw-bold rounded-pill text-uppercase" style="letter-spacing: 0.5px; font-size: 14px;">
+                            <a href="{{ $registerUrl }}" class="btn pricing-plan-btn-outline w-100 py-2 fw-bold rounded-pill text-uppercase" style="letter-spacing: 0.5px; font-size: 14px;">
                                 <i class="fas fa-shopping-cart me-1"></i> Buy Now
                             </a>
-                                                    </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -849,19 +910,19 @@
                         <!-- Tariff Rate Box -->
                         <div class="tariff-box p-3 rounded-3 mb-3" style="background: #f8faff; border: 1px dashed #4876FF;">
                             <div class="text-uppercase text-muted fw-bold mb-2 text-center" style="font-size: 11px; letter-spacing: 0.8px;">
-                                <i class="fas fa-tags me-1 text-primary"></i> SMS Tariff Rates
+                                <i class="fas fa-phone-volume me-1 text-primary"></i> Voice Call Tariff
                             </div>
                             <div class="d-flex justify-content-between align-items-center py-1 border-bottom border-light">
                                 <span class="small fw-semibold text-secondary">
-                                    <i class="fas fa-bolt text-warning me-1"></i> Non Masking:
+                                    <i class="fas fa-bolt text-warning me-1"></i> Pulse Rate:
                                 </span>
-                                <span class="fw-bold text-dark font-monospace">৳{{ $settings['plan_standard_non_masking'] ?? '0.37' }}</span>
+                                <span class="fw-bold text-dark font-monospace">৳{{ $settings['plan_standard_rate'] ?? $settings['plan_standard_non_masking'] ?? '0.30' }}</span>
                             </div>
                             <div class="d-flex justify-content-between align-items-center pt-1">
                                 <span class="small fw-semibold text-secondary">
-                                    <i class="fas fa-shield-alt text-primary me-1"></i> Masking:
+                                    <i class="fas fa-stopwatch text-primary me-1"></i> Pulse Duration:
                                 </span>
-                                <span class="fw-bold text-dark font-monospace">৳{{ $settings['plan_standard_masking'] ?? '0.70' }}</span>
+                                <span class="fw-bold text-dark font-monospace">{{ $settings['plan_standard_pulse'] ?? '15 Sec' }}</span>
                             </div>
                         </div>
 
@@ -925,10 +986,10 @@
 
                         <!-- CTA Button -->
                         <div class="mt-auto pt-2">
-                                                        <a href="{{ url('/register') }}" class="btn pricing-plan-btn-primary w-100 py-2 fw-bold rounded-pill text-uppercase" style="letter-spacing: 0.5px; font-size: 14px;">
+                            <a href="{{ $registerUrl }}" class="btn pricing-plan-btn-primary w-100 py-2 fw-bold rounded-pill text-uppercase" style="letter-spacing: 0.5px; font-size: 14px;">
                                 <i class="fas fa-shopping-cart me-1"></i> Buy Now
                             </a>
-                                                    </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -949,19 +1010,19 @@
                         <!-- Tariff Rate Box -->
                         <div class="tariff-box p-3 rounded-3 mb-3" style="background: #f8faff; border: 1px dashed #cbd5e1;">
                             <div class="text-uppercase text-muted fw-bold mb-2 text-center" style="font-size: 11px; letter-spacing: 0.8px;">
-                                <i class="fas fa-tags me-1 text-primary"></i> SMS Tariff Rates
+                                <i class="fas fa-phone-volume me-1 text-primary"></i> Voice Call Tariff
                             </div>
                             <div class="d-flex justify-content-between align-items-center py-1 border-bottom border-light">
                                 <span class="small fw-semibold text-secondary">
-                                    <i class="fas fa-bolt text-warning me-1"></i> Non Masking:
+                                    <i class="fas fa-bolt text-warning me-1"></i> Pulse Rate:
                                 </span>
-                                <span class="fw-bold text-dark font-monospace">৳{{ $settings['plan_business_non_masking'] ?? '0.35' }}</span>
+                                <span class="fw-bold text-dark font-monospace">৳{{ $settings['plan_business_rate'] ?? $settings['plan_business_non_masking'] ?? '0.25' }}</span>
                             </div>
                             <div class="d-flex justify-content-between align-items-center pt-1">
                                 <span class="small fw-semibold text-secondary">
-                                    <i class="fas fa-shield-alt text-primary me-1"></i> Masking:
+                                    <i class="fas fa-stopwatch text-primary me-1"></i> Pulse Duration:
                                 </span>
-                                <span class="fw-bold text-dark font-monospace">৳{{ $settings['plan_business_masking'] ?? '0.65' }}</span>
+                                <span class="fw-bold text-dark font-monospace">{{ $settings['plan_business_pulse'] ?? '15 Sec' }}</span>
                             </div>
                         </div>
 
@@ -1025,10 +1086,10 @@
 
                         <!-- CTA Button -->
                         <div class="mt-auto pt-2">
-                                                        <a href="{{ url('/register') }}" class="btn pricing-plan-btn-outline w-100 py-2 fw-bold rounded-pill text-uppercase" style="letter-spacing: 0.5px; font-size: 14px;">
+                            <a href="{{ $registerUrl }}" class="btn pricing-plan-btn-outline w-100 py-2 fw-bold rounded-pill text-uppercase" style="letter-spacing: 0.5px; font-size: 14px;">
                                 <i class="fas fa-shopping-cart me-1"></i> Buy Now
                             </a>
-                                                    </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -1045,9 +1106,9 @@
             </div>
             <div class="modal-body">
                 <div class="personal-info">
-                    <form action="{{ url('/register') }}" method="post" enctype="multipart/form-data"
+                    <form action="{{ $registerUrl }}" method="post" enctype="multipart/form-data"
                         class="add-brand-form pt-0 ajaxform_instant_reload">
-                        <input type="hidden" name="_token" value="Z0CgrHds0x3VtGIrUwfGO2nN8VtAxq6jSiw33wCx" autocomplete="off">
+                        @csrf
                         <div class="row">
                           <div class="mt-3 col-lg-6">
                                 <label class="custom-top-label">Name</label>
@@ -1168,38 +1229,38 @@
     <div class="container">
         <div class="row align-items-center pb-4">
             <div class="col-12 col-md-6">
-                <a href="{{ url('/') }}" class="footer-logo">
-                    <img src="{{ url('/') }}/uploads/25/11/1763435128-702.svg" alt="" />
+                <a href="{{ $homeUrl }}" class="footer-logo">
+                    @if(!empty($brandLogo))
+                        <img src="{{ $brandLogo }}" alt="{{ $brandName }}" style="max-height: 48px; width: auto; object-fit: contain;" />
+                    @else
+                        <span class="fs-4 fw-bold text-white">{{ $brandName }}</span>
+                    @endif
                 </a>
             </div>
             <div class="col-12 col-md-6 social-icon-section">
                 <ul class="social-link">
-                                            <Li>
-                            <a href="https://www.facebook.com/" target="_blank">
-                                <img src="{{ url('/') }}/uploads/24/03/1709993409_65ec6dc1201ae.png" alt="icon">
-                            </a>
-                        </Li>
-                                            <Li>
-                            <a href="https://www.facebook.com/" target="_blank">
-                                <img src="{{ url('/') }}/uploads/24/03/1709993409_65ec6dc1235a2.png" alt="icon">
-                            </a>
-                        </Li>
-                                            <Li>
-                            <a href="https://www.facebook.com/" target="_blank">
-                                <img src="{{ url('/') }}/uploads/24/03/1709993409_65ec6dc123bbb.png" alt="icon">
-                            </a>
-                        </Li>
-                                            <Li>
-                            <a href="https://www.facebook.com/" target="_blank">
-                                <img src="{{ url('/') }}/uploads/24/03/1709993409_65ec6dc124129.png" alt="icon">
-                            </a>
-                        </Li>
-                                            <Li>
-                            <a href="https://www.facebook.com/" target="_blank">
-                                <img src="{{ url('/') }}/uploads/24/03/1709993409_65ec6dc124709.png" alt="icon">
-                            </a>
-                        </Li>
-                                    </ul>
+                    @if(!empty($facebookUrl))
+                    <li>
+                        <a href="{{ $facebookUrl }}" target="_blank" rel="noopener noreferrer">
+                            <img src="{{ url('/') }}/uploads/24/03/1709993409_65ec6dc1201ae.png" alt="Facebook">
+                        </a>
+                    </li>
+                    @endif
+                    @if(!empty($twitterUrl))
+                    <li>
+                        <a href="{{ $twitterUrl }}" target="_blank" rel="noopener noreferrer">
+                            <img src="{{ url('/') }}/uploads/24/06/1717500376_665ef9d8918ad.svg" alt="X (Twitter)">
+                        </a>
+                    </li>
+                    @endif
+                    @if(!empty($youtubeUrl))
+                    <li>
+                        <a href="{{ $youtubeUrl }}" target="_blank" rel="noopener noreferrer">
+                            <img src="{{ url('/') }}/uploads/24/06/1717500376_665ef9d89b3c2.svg" alt="YouTube">
+                        </a>
+                    </li>
+                    @endif
+                </ul>
             </div>
         </div>
         <hr />
@@ -1208,8 +1269,8 @@
                 <div class="footer-items">
                     <h4 class="footer-title">About Us</h4>
                     <p>
-                        SoftCents Systems is a trusted SMSC &amp; Telecom Solution provider delivering secure connectivity, high-speed SMS routing, Bulk SMS, and enterprise messaging services with reliable uptime and advanced telecom automation.”
-                     </p>
+                        {{ $aboutUs }}
+                    </p>
                  </div>
              </div>
              <div class="col-xl-3 mt-4">
@@ -1242,13 +1303,13 @@
                         <div class="col-md-6">
                             <ul class="footer-link">
                                 <li>
-                                    <a href="{{ url('/') }}/services/1">Non Masking SMS</a>
+                                    <a href="#services">Voice Broadcast</a>
                                 </li>
                                 <li>
-                                    <a href="{{ url('/') }}/services/2">Masking SMS</a>
+                                    <a href="#services">Voice OTP Service</a>
                                 </li>
                                 <li>
-                                    <a href="{{ url('/') }}/services/3">API Services</a>
+                                    <a href="#services">Voice API Services</a>
                                 </li>
                             </ul>
                         </div>
@@ -1260,7 +1321,8 @@
                     <h4 class="footer-title">Newsletter</h4>
                     <p>Subscribe to our newsletter and get update from us!</p>
                     <form action="{{ url('/') }}/newsletter" method="post" class="ajaxform_reset_form">
-                        <input type="hidden" name="_token" value="Z0CgrHds0x3VtGIrUwfGO2nN8VtAxq6jSiw33wCx" autocomplete="off">                        <div class="newsletter-form">
+                        @csrf
+                        <div class="newsletter-form">
                             <input type="email" name="email" required class="form-control" placeholder="yourname@gmail.com" />
                             <button class="btn theme-btn submit-button" type="submit"><i class="fas fa-paper-plane"></i></button>
                         </div>
@@ -1270,7 +1332,7 @@
         </div>
         <div class="footer-bottom">
             <p>
-                © 2025 Softcents SMS, all rights reserved.
+                {{ $copyrightText }}
             </p>
         </div>
     </div>

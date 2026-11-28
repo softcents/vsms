@@ -61,7 +61,8 @@ final class TariffPlansTable
                     ->formatStateUsing(function (TariffPlan $record) {
                         $diff = $record->selling_rate - $record->purchase_rate;
                         $pct = $record->purchase_rate > 0 ? round(($diff / $record->purchase_rate) * 100, 1) : 0;
-                        return "+৳" . number_format($diff, 4) . " ({$pct}%)";
+
+                        return '+৳'.number_format($diff, 4)." ({$pct}%)";
                     })
                     ->badge()
                     ->color(fn (TariffPlan $record) => ($record->selling_rate >= $record->purchase_rate) ? 'success' : 'danger')
@@ -69,7 +70,7 @@ final class TariffPlansTable
 
                 TextColumn::make('per_minute_selling_rate')
                     ->label('Rate / Minute')
-                    ->formatStateUsing(fn ($state) => "৳" . number_format((float) $state, 2) . "/min")
+                    ->formatStateUsing(fn ($state) => '৳'.number_format((float) $state, 2).'/min')
                     ->fontFamily('mono')
                     ->color('gray'),
 

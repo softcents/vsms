@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Filament\Admin\Resources\Settings\Servers\Schemas;
 
 use App\Models\Server;
+use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Placeholder;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
@@ -36,7 +36,7 @@ final class ServerForm
                         Select::make('server_type')
                             ->label('Telephony Engine')
                             ->options([
-                                'freeswitch' => 'SIP Voice Engine',
+                                'freeswitch' => 'SoftSWITCH Voice Engine',
                             ])
                             ->default('freeswitch')
                             ->native(false)
@@ -115,7 +115,7 @@ final class ServerForm
                                 Placeholder::make('esl_live_status')
                                     ->label('Voice Engine Live Status')
                                     ->content(function (?Server $record) {
-                                        if (!$record) {
+                                        if (! $record) {
                                             return new HtmlString('<span class="text-gray-500">Save server to test live ESL connection.</span>');
                                         }
 

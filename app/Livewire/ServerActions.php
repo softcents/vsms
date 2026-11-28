@@ -50,19 +50,19 @@ final class ServerActions extends Component implements HasActions, HasSchemas
     public function restartFreeSwitchAction(): Action
     {
         return Action::make('restartFreeSwitch')
-            ->label('Restart FreeSWITCH')
+            ->label('Restart SoftSWITCH')
             ->icon(Heroicon::OutlinedArrowPath)
             ->color('danger')
             ->requiresConfirmation()
-            ->modalHeading('Restart Docker FreeSWITCH?')
-            ->modalDescription('This will restart the FreeSWITCH voice container. Any active calls may be dropped. Continue?')
+            ->modalHeading('Restart Docker SoftSWITCH?')
+            ->modalDescription('This will restart the SoftSWITCH voice container. Any active calls may be dropped. Continue?')
             ->modalSubmitActionLabel('Yes, restart')
             ->action(function () {
                 Process::run('sudo docker restart voice-pro-freeswitch');
 
                 Notification::make()
-                    ->title('FreeSWITCH is restarting')
-                    ->body('The restart command has been sent to Docker FreeSWITCH. Active calls may be dropped, and the voice service will be back online in a few seconds.')
+                    ->title('SoftSWITCH is restarting')
+                    ->body('The restart command has been sent to Docker SoftSWITCH. Active calls may be dropped, and the voice service will be back online in a few seconds.')
                     ->success()
                     ->send();
             });

@@ -24,7 +24,7 @@ final class EditProfile extends \Filament\Auth\Pages\EditProfile
                 $this->getNameFormComponent(),
                 TextInput::make('company_name')
                     ->label('Company / Business Name')
-                    ->placeholder('e.g. White Info Ltd.')
+                    ->placeholder('e.g. Softcents Ltd.')
                     ->maxLength(255),
                 \Filament\Forms\Components\FileUpload::make('user_photo')
                     ->label('Profile / Portrait Photo')

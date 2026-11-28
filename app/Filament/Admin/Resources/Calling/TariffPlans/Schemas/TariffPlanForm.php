@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Admin\Resources\Calling\TariffPlans\Schemas;
 
 use App\Enums\UserType;
+use App\Models\TariffPlan;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -13,7 +14,6 @@ use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
-use Illuminate\Database\Eloquent\Builder;
 use LaraZeus\Tabler\Tabler;
 
 final class TariffPlanForm
@@ -82,6 +82,7 @@ final class TariffPlanForm
                                         $diff = $sell - $buy;
                                         $pct = $buy > 0 ? round(($diff / $buy) * 100, 1) : 0;
                                         $marginText = $diff >= 0 ? "+BDT {$diff} ({$pct}% profit)" : "Loss: BDT {$diff}";
+
                                         return "Rate charged to customer. Margin: {$marginText}";
                                     }),
                             ]),
@@ -107,14 +108,22 @@ final class TariffPlanForm
                                     ->default(true),
                             ]),
 
-                        Select::make('users')
-                            ->relationship('users', 'name', modifyQueryUsing: function (Builder $query) {
-                                return $query->whereIn('type', [UserType::User, UserType::Sp]);
-                            })
+                        Select::make('assigned_users')
                             ->label('Assigned Clients / SPs')
+                            ->options(fn () => \App\Models\User::whereIn('type', [UserType::User, UserType::Sp, UserType::Ssp])
+                                ->get()
+                                ->mapWithKeys(fn (\App\Models\User $u) => [$u->id => "{$u->name} ({$u->email}) - ".mb_strtoupper($u->type->value ?? 'USER')])
+                                ->toArray())
+                            ->default(fn (?TariffPlan $record) => $record?->users()->pluck('id')->toArray() ?? [])
+                            ->afterStateHydrated(function (Select $component, ?TariffPlan $record): void {
+                                if ($record) {
+                                    $component->state($record->users()->pluck('id')->toArray());
+                                }
+                            })
                             ->multiple()
                             ->preload()
                             ->searchable()
+                            ->dehydrated(false)
                             ->helperText('Select users who will be billed according to this Tariff Plan.'),
                     ]),
             ]);

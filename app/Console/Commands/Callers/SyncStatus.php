@@ -35,7 +35,7 @@ final class SyncStatus extends Command
 
             if ($server->server_type === 'freeswitch') {
                 foreach ($callers as $caller) {
-                    $gateway = \App\Models\Gateway::where('name', $caller->trunk_name)
+                    $gateway = \App\Models\Gateway::whereRaw('LOWER(name) = ?', [mb_strtolower((string) $caller->trunk_name)])
                         ->orWhere('username', $caller->trunk_name)
                         ->first();
                     $isOnline = true; // default true for active freeswitch trunk
@@ -48,7 +48,8 @@ final class SyncStatus extends Command
                         'last_synced_at' => now(),
                     ]);
                 }
-                $this->info(count($callers)." callers updated for FreeSWITCH server $srvId");
+                $this->info(count($callers)." callers updated for SoftSWITCH server $srvId");
+
                 continue;
             }
 

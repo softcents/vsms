@@ -73,10 +73,12 @@ trait RefundsCallCost
             }
 
             $cleanCause = str_starts_with($reason, 'Call failed: ')
-                ? substr($reason, 13)
-                : (str_starts_with($reason, 'FreeSWITCH originate: ')
-                    ? trim(substr($reason, 22), "- \t\n\r\0\x0B")
-                    : $reason);
+                ? mb_substr($reason, 13)
+                : (str_starts_with($reason, 'SoftSWITCH originate: ')
+                    ? mb_trim(mb_substr($reason, 22), "- \t\n\r\0\x0B")
+                    : (str_starts_with($reason, 'FreeSWITCH originate: ')
+                        ? mb_trim(mb_substr($reason, 22), "- \t\n\r\0\x0B")
+                        : $reason));
 
             $call->update([
                 'status' => CallStatus::Failed,

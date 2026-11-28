@@ -92,7 +92,7 @@ final class KycInfolist
                                             return new HtmlString('<div class="p-4 bg-gray-100 dark:bg-gray-800 rounded-lg text-center text-xs text-gray-400">Not Uploaded (Personal)</div>');
                                         }
 
-                                        $isPdf = str_ends_with(strtolower((string) $record->trade_license), '.pdf');
+                                        $isPdf = str_ends_with(mb_strtolower((string) $record->trade_license), '.pdf');
                                         if ($isPdf) {
                                             return new HtmlString("
                                                 <div class='flex flex-col items-center justify-center p-6 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg text-center gap-2'>
@@ -133,7 +133,7 @@ final class KycInfolist
                             ->label('KYC Status')
                             ->badge(),
                         TextEntry::make('tariffPlan.name')->label('Assigned Tariff Plan')->badge()->color('info')->default('Standard Plan'),
-                        TextEntry::make('effective_pulse_rate')->label('Call Rate')->formatStateUsing(fn ($record) => 'BDT ' . number_format((float) $record->effective_pulse_rate, 4) . ' / ' . $record->effective_pulse_duration . 's'),
+                        TextEntry::make('effective_pulse_rate')->label('Call Rate')->formatStateUsing(fn ($record) => 'BDT '.number_format((float) $record->effective_pulse_rate, 4).' / '.$record->effective_pulse_duration.'s'),
                         TextEntry::make('created_at')->label('Registration Date')->dateTime(),
                     ]),
             ]);

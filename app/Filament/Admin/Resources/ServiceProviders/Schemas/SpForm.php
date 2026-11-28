@@ -81,7 +81,8 @@ final class SpForm
                             ->prefixIcon(Tabler::Mail)
                             ->required()
                             ->email()
-                            ->maxLength(255),
+                            ->maxLength(255)
+                            ->unique(table: 'users', column: 'email', ignoreRecord: true, modifyRuleUsing: fn ($rule) => $rule->whereNull('deleted_at')),
                         PhoneInput::make('phone')
                             ->label('Phone Number')
                             ->required()
@@ -108,6 +109,24 @@ final class SpForm
                     ->tabs([
                         Tab::make('Calling & Wholesale Rates')
                             ->schema([
+                                Select::make('tariff_plan_id')
+                                    ->prefixIcon(Tabler::ReceiptTax)
+                                    ->label('Assign Tariff Plan')
+                                    ->relationship('tariffPlan', 'name', modifyQueryUsing: fn ($query) => $query->where('enabled', true))
+                                    ->getOptionLabelFromRecordUsing(fn ($record): string => "{$record->name} (৳{$record->selling_rate} / {$record->pulse_duration}s)")
+                                    ->preload()
+                                    ->searchable()
+                                    ->live()
+                                    ->afterStateUpdated(function ($state, callable $set) {
+                                        if ($state) {
+                                            $plan = \App\Models\TariffPlan::find($state);
+                                            if ($plan) {
+                                                $set('pulse_rate', $plan->selling_rate);
+                                                $set('pulse_duration', $plan->pulse_duration);
+                                            }
+                                        }
+                                    })
+                                    ->helperText('Select a Tariff Plan to auto-fill wholesale pulse rate and duration for this Reseller.'),
                                 Select::make('callers')
                                     ->prefixIcon(Tabler::IdBadge)
                                     ->label('Assigned Caller IDs / Trunks')
@@ -177,7 +196,7 @@ final class SpForm
                                     ->prefixIcon(Tabler::WorldWww)
                                     ->placeholder('e.g. voice.mybrand.com')
                                     ->unique(ignoreRecord: true)
-                                    ->helperText('Mapped domain for this reseller. Points to 138.252.124.48 or CNAME voicesms.whiteinfobd.com.'),
+                                    ->helperText('Mapped domain for this reseller. Points to 138.252.124.48 or CNAME vsms.softcents.com.'),
                                 TextInput::make('brand_name')
                                     ->label('Brand / Agency Display Name')
                                     ->prefixIcon(Tabler::BuildingStore),

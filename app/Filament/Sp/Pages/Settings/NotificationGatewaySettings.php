@@ -24,6 +24,11 @@ use UnitEnum;
 
 final class NotificationGatewaySettings extends Page
 {
+    /**
+     * @var array<string, mixed> | null
+     */
+    public ?array $data = [];
+
     protected static string|BackedEnum|null $navigationIcon = Tabler::MailFast;
 
     protected static string|UnitEnum|null $navigationGroup = 'White-label & Brand';
@@ -37,11 +42,6 @@ final class NotificationGatewaySettings extends Page
     protected static ?string $slug = 'settings/notification-gateways';
 
     protected string $view = 'filament-panels::pages.page';
-
-    /**
-     * @var array<string, mixed> | null
-     */
-    public ?array $data = [];
 
     public function mount(): void
     {
@@ -178,7 +178,7 @@ final class NotificationGatewaySettings extends Page
                             ->columnSpan(2),
 
                         TextInput::make('sms_sender_id')
-                            ->label('Sender ID / Masking (Optional)')
+                            ->label('Sender ID / CLI (Optional)')
                             ->prefixIcon(Tabler::IdBadge)
                             ->placeholder('e.g. 8809617623721 or BrandName'),
 
@@ -276,6 +276,67 @@ final class NotificationGatewaySettings extends Page
             ]);
     }
 
+    public function save(): void
+    {
+        $state = $this->form->getState();
+
+        if (! empty($state['is_sms_gateway_active']) && (empty(mb_trim((string) ($state['sms_api_url'] ?? ''))) || empty(mb_trim((string) ($state['sms_api_key'] ?? ''))))) {
+            Notification::make()
+                ->title('SMS API URL & Key Required')
+                ->body('Please enter your SMS API URL and API Key before enabling the SMS Gateway.')
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        if (! empty($state['is_smtp_active']) && (empty(mb_trim((string) ($state['smtp_host'] ?? ''))) || empty(mb_trim((string) ($state['smtp_from_address'] ?? ''))))) {
+            Notification::make()
+                ->title('SMTP Host & From Email Required')
+                ->body('Please enter your SMTP Host and From Email Address before enabling the Email Gateway.')
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        /** @var User $sp */
+        $sp = Auth::user();
+
+        $sp->update([
+            'is_sms_gateway_active' => (bool) ($state['is_sms_gateway_active'] ?? false),
+            'sms_require_signup_otp' => (bool) ($state['sms_require_signup_otp'] ?? true),
+            'sms_gateway_settings' => [
+                'provider' => (string) ($state['sms_provider'] ?? 'alphasms'),
+                'api_url' => mb_trim((string) ($state['sms_api_url'] ?? '')),
+                'http_method' => mb_strtoupper(mb_trim((string) ($state['sms_http_method'] ?? 'GET'))) ?: 'GET',
+                'api_key' => mb_trim((string) ($state['sms_api_key'] ?? '')),
+                'sender_id' => mb_trim((string) ($state['sms_sender_id'] ?? '')),
+                'to_param' => mb_trim((string) ($state['sms_to_param'] ?? 'to')) ?: 'to',
+                'message_param' => mb_trim((string) ($state['sms_message_param'] ?? 'msg')) ?: 'msg',
+                'api_key_param' => mb_trim((string) ($state['sms_api_key_param'] ?? 'api_key')) ?: 'api_key',
+                'sender_param' => mb_trim((string) ($state['sms_sender_param'] ?? '')),
+                'extra_params' => mb_trim((string) ($state['sms_extra_params'] ?? '')),
+            ],
+            'is_smtp_active' => (bool) ($state['is_smtp_active'] ?? false),
+            'smtp_settings' => [
+                'host' => mb_trim((string) ($state['smtp_host'] ?? '')),
+                'port' => (int) ($state['smtp_port'] ?: 587),
+                'encryption' => mb_trim((string) ($state['smtp_encryption'] ?? 'tls')),
+                'username' => mb_trim((string) ($state['smtp_username'] ?? '')),
+                'password' => (string) ($state['smtp_password'] ?? ''),
+                'from_address' => mb_trim((string) ($state['smtp_from_address'] ?? '')),
+                'from_name' => mb_trim((string) ($state['smtp_from_name'] ?? '')),
+            ],
+        ]);
+
+        Notification::make()
+            ->title('Settings Saved Successfully!')
+            ->body('Your custom Reseller SMS & Email (SMTP) Gateway settings have been updated.')
+            ->success()
+            ->send();
+    }
+
     protected function getFormActions(): array
     {
         return [
@@ -308,21 +369,21 @@ final class NotificationGatewaySettings extends Page
                     $service = app(ResellerNotificationService::class);
 
                     $result = $service->sendSmsWithConfig([
-                        'api_url' => trim((string) ($state['sms_api_url'] ?? '')),
-                        'http_method' => strtoupper(trim((string) ($state['sms_http_method'] ?? 'GET'))) ?: 'GET',
-                        'api_key' => trim((string) ($state['sms_api_key'] ?? '')),
-                        'sender_id' => trim((string) ($state['sms_sender_id'] ?? '')),
-                        'to_param' => trim((string) ($state['sms_to_param'] ?? 'to')) ?: 'to',
-                        'message_param' => trim((string) ($state['sms_message_param'] ?? 'msg')) ?: 'msg',
-                        'api_key_param' => trim((string) ($state['sms_api_key_param'] ?? 'api_key')) ?: 'api_key',
-                        'sender_param' => trim((string) ($state['sms_sender_param'] ?? '')),
-                        'extra_params' => trim((string) ($state['sms_extra_params'] ?? '')),
-                    ], trim((string) $data['test_phone']), "[{$brand}] Test SMS! Your Reseller Signup SMS Gateway is working properly.");
+                        'api_url' => mb_trim((string) ($state['sms_api_url'] ?? '')),
+                        'http_method' => mb_strtoupper(mb_trim((string) ($state['sms_http_method'] ?? 'GET'))) ?: 'GET',
+                        'api_key' => mb_trim((string) ($state['sms_api_key'] ?? '')),
+                        'sender_id' => mb_trim((string) ($state['sms_sender_id'] ?? '')),
+                        'to_param' => mb_trim((string) ($state['sms_to_param'] ?? 'to')) ?: 'to',
+                        'message_param' => mb_trim((string) ($state['sms_message_param'] ?? 'msg')) ?: 'msg',
+                        'api_key_param' => mb_trim((string) ($state['sms_api_key_param'] ?? 'api_key')) ?: 'api_key',
+                        'sender_param' => mb_trim((string) ($state['sms_sender_param'] ?? '')),
+                        'extra_params' => mb_trim((string) ($state['sms_extra_params'] ?? '')),
+                    ], mb_trim((string) $data['test_phone']), "[{$brand}] Test SMS! Your Reseller Signup SMS Gateway is working properly.");
 
                     if ($result['success']) {
                         Notification::make()
                             ->title('Test SMS Sent!')
-                            ->body($result['message'] . (! empty($result['response']) ? ' (' . $result['response'] . ')' : ''))
+                            ->body($result['message'].(! empty($result['response']) ? ' ('.$result['response'].')' : ''))
                             ->success()
                             ->send();
                     } else {
@@ -349,18 +410,18 @@ final class NotificationGatewaySettings extends Page
                 ])
                 ->action(function (array $data): void {
                     $state = $this->form->getState();
-                    $brand = trim((string) ($state['smtp_from_name'] ?? '')) ?: (Auth::user()->brand_name ?: Auth::user()->company_name ?: Auth::user()->name);
+                    $brand = mb_trim((string) ($state['smtp_from_name'] ?? '')) ?: (Auth::user()->brand_name ?: Auth::user()->company_name ?: Auth::user()->name);
                     $service = app(ResellerNotificationService::class);
 
                     $result = $service->sendTestEmail([
-                        'host' => trim((string) ($state['smtp_host'] ?? '')),
+                        'host' => mb_trim((string) ($state['smtp_host'] ?? '')),
                         'port' => (int) ($state['smtp_port'] ?? 587),
-                        'encryption' => trim((string) ($state['smtp_encryption'] ?? 'tls')),
-                        'username' => trim((string) ($state['smtp_username'] ?? '')),
+                        'encryption' => mb_trim((string) ($state['smtp_encryption'] ?? 'tls')),
+                        'username' => mb_trim((string) ($state['smtp_username'] ?? '')),
                         'password' => (string) ($state['smtp_password'] ?? ''),
-                        'from_address' => trim((string) ($state['smtp_from_address'] ?? '')),
+                        'from_address' => mb_trim((string) ($state['smtp_from_address'] ?? '')),
                         'from_name' => $brand,
-                    ], trim((string) $data['test_email']), $brand);
+                    ], mb_trim((string) $data['test_email']), $brand);
 
                     if ($result['success']) {
                         Notification::make()
@@ -377,66 +438,5 @@ final class NotificationGatewaySettings extends Page
                     }
                 }),
         ];
-    }
-
-    public function save(): void
-    {
-        $state = $this->form->getState();
-
-        if (! empty($state['is_sms_gateway_active']) && (empty(trim((string) ($state['sms_api_url'] ?? ''))) || empty(trim((string) ($state['sms_api_key'] ?? ''))))) {
-            Notification::make()
-                ->title('SMS API URL & Key Required')
-                ->body('Please enter your SMS API URL and API Key before enabling the SMS Gateway.')
-                ->danger()
-                ->send();
-
-            return;
-        }
-
-        if (! empty($state['is_smtp_active']) && (empty(trim((string) ($state['smtp_host'] ?? ''))) || empty(trim((string) ($state['smtp_from_address'] ?? ''))))) {
-            Notification::make()
-                ->title('SMTP Host & From Email Required')
-                ->body('Please enter your SMTP Host and From Email Address before enabling the Email Gateway.')
-                ->danger()
-                ->send();
-
-            return;
-        }
-
-        /** @var User $sp */
-        $sp = Auth::user();
-
-        $sp->update([
-            'is_sms_gateway_active' => (bool) ($state['is_sms_gateway_active'] ?? false),
-            'sms_require_signup_otp' => (bool) ($state['sms_require_signup_otp'] ?? true),
-            'sms_gateway_settings' => [
-                'provider' => (string) ($state['sms_provider'] ?? 'alphasms'),
-                'api_url' => trim((string) ($state['sms_api_url'] ?? '')),
-                'http_method' => strtoupper(trim((string) ($state['sms_http_method'] ?? 'GET'))) ?: 'GET',
-                'api_key' => trim((string) ($state['sms_api_key'] ?? '')),
-                'sender_id' => trim((string) ($state['sms_sender_id'] ?? '')),
-                'to_param' => trim((string) ($state['sms_to_param'] ?? 'to')) ?: 'to',
-                'message_param' => trim((string) ($state['sms_message_param'] ?? 'msg')) ?: 'msg',
-                'api_key_param' => trim((string) ($state['sms_api_key_param'] ?? 'api_key')) ?: 'api_key',
-                'sender_param' => trim((string) ($state['sms_sender_param'] ?? '')),
-                'extra_params' => trim((string) ($state['sms_extra_params'] ?? '')),
-            ],
-            'is_smtp_active' => (bool) ($state['is_smtp_active'] ?? false),
-            'smtp_settings' => [
-                'host' => trim((string) ($state['smtp_host'] ?? '')),
-                'port' => (int) ($state['smtp_port'] ?: 587),
-                'encryption' => trim((string) ($state['smtp_encryption'] ?? 'tls')),
-                'username' => trim((string) ($state['smtp_username'] ?? '')),
-                'password' => (string) ($state['smtp_password'] ?? ''),
-                'from_address' => trim((string) ($state['smtp_from_address'] ?? '')),
-                'from_name' => trim((string) ($state['smtp_from_name'] ?? '')),
-            ],
-        ]);
-
-        Notification::make()
-            ->title('Settings Saved Successfully!')
-            ->body('Your custom Reseller SMS & Email (SMTP) Gateway settings have been updated.')
-            ->success()
-            ->send();
     }
 }

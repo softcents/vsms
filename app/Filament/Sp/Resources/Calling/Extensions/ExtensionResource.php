@@ -4,19 +4,18 @@ declare(strict_types=1);
 
 namespace App\Filament\Sp\Resources\Calling\Extensions;
 
-use App\Models\Caller;
 use App\Models\SipAccount;
 use App\Models\User;
 use BackedEnum;
+use Filament\Actions\Action;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
-use Filament\Actions\Action;
-use Filament\Actions\DeleteAction;
-use Filament\Actions\EditAction;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -55,7 +54,7 @@ final class ExtensionResource extends Resource
     {
         $sp = Auth::user();
         $defaultDomain = $sp?->custom_domain
-            ?: ($sp?->username ? $sp->username . '-voicesms.whiteinfobd.com' : 'voicesms.whiteinfobd.com');
+            ?: ($sp?->username ? $sp->username.'-vsms.softcents.com' : 'vsms.softcents.com');
 
         return $schema
             ->components([
@@ -68,10 +67,11 @@ final class ExtensionResource extends Resource
                             ->label('Assigned Customer / User')
                             ->options(function () {
                                 $users = Auth::user()->customers()->select('id', 'name', 'username')->get();
-                                $list = [Auth::id() => Auth::user()->name . ' (Reseller / Self)'];
+                                $list = [Auth::id() => Auth::user()->name.' (Reseller / Self)'];
                                 foreach ($users as $u) {
                                     $list[$u->id] = "{$u->name} (@{$u->username})";
                                 }
+
                                 return $list;
                             })
                             ->default(Auth::id())
@@ -81,8 +81,8 @@ final class ExtensionResource extends Resource
                             ->afterStateUpdated(function ($state, callable $set) {
                                 $u = User::find($state);
                                 if ($u) {
-                                    $set('sip_domain', $u->custom_domain ?: ($u->username . '-voicesms.whiteinfobd.com'));
-                                    if (!empty($u->phone)) {
+                                    $set('sip_domain', $u->custom_domain ?: ($u->username.'-vsms.softcents.com'));
+                                    if (! empty($u->phone)) {
                                         $set('forward_mobile', $u->phone);
                                     }
                                 }
@@ -107,7 +107,7 @@ final class ExtensionResource extends Resource
                             ->password()
                             ->revealable()
                             ->required()
-                            ->default(fn () => 'Ext@' . rand(100000, 999999)),
+                            ->default(fn () => 'Ext@'.rand(100000, 999999)),
 
                         Select::make('caller_id')
                             ->label('Outbound CLI / Caller ID')
@@ -125,7 +125,7 @@ final class ExtensionResource extends Resource
                     ]),
 
                 Section::make('2. Failover: Forward to Mobile on Offline')
-                    ->description('If softphone is offline, closed, or unanswered, FreeSWITCH forwards the call to this mobile number!')
+                    ->description('If softphone is offline, closed, or unanswered, SoftSWITCH forwards the call to this mobile number!')
                     ->icon(Tabler::PhoneOutgoing)
                     ->columns(2)
                     ->schema([
@@ -160,7 +160,7 @@ final class ExtensionResource extends Resource
 
                 TextColumn::make('user.name')
                     ->label('Owner / Customer')
-                    ->description(fn (SipAccount $record) => '@' . ($record->user?->username ?? 'user'))
+                    ->description(fn (SipAccount $record) => '@'.($record->user?->username ?? 'user'))
                     ->searchable()
                     ->sortable(),
 

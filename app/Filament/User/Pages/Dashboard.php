@@ -9,9 +9,11 @@ use Filament\Pages\Dashboard as BaseDashboard;
 
 final class Dashboard extends BaseDashboard
 {
-    public function getColumns(): int | array
+    protected static string $routePath = 'dashboard';
+
+    public function getColumns(): int|array
     {
-        return 2;
+        return 1;
     }
 
     protected function getActions(): array

@@ -14,6 +14,18 @@ use UnitEnum;
 
 class NumberScrubber extends Page
 {
+    public string $raw_input = '';
+
+    public int $audio_duration = 28; // seconds
+
+    public int $pulse_duration = 10; // seconds
+
+    public float $pulse_rate = 0.25; // BDT
+
+    public array $scrubbed = [];
+
+    public bool $has_scrubbed = false;
+
     protected static string|BackedEnum|null $navigationIcon = Tabler::DeviceMobileMessage;
 
     protected static string|UnitEnum|null $navigationGroup = \App\Enums\UserNavigationGroup::Audience;
@@ -28,18 +40,6 @@ class NumberScrubber extends Page
 
     protected string $view = 'filament.tools.number-scrubber';
 
-    public string $raw_input = '';
-
-    public int $audio_duration = 28; // seconds
-
-    public int $pulse_duration = 10; // seconds
-
-    public float $pulse_rate = 0.25; // BDT
-
-    public array $scrubbed = [];
-
-    public bool $has_scrubbed = false;
-
     public function mount(): void
     {
         $user = Auth::user();
@@ -51,9 +51,10 @@ class NumberScrubber extends Page
 
     public function scrubNumbers(): void
     {
-        $raw = trim($this->raw_input);
+        $raw = mb_trim($this->raw_input);
         if (empty($raw)) {
             Notification::make()->title('Please paste or type numbers to scrub.')->warning()->send();
+
             return;
         }
 
@@ -89,6 +90,7 @@ class NumberScrubber extends Page
                         $validUnique[] = $clean;
                         $operators[$opKey][] = $clean;
                     }
+
                     continue;
                 }
             }
@@ -151,7 +153,7 @@ class NumberScrubber extends Page
         }
 
         $numbers = $this->scrubbed['valid_numbers'];
-        $fileName = 'clean_numbers_all_' . date('Ymd_His') . '.txt';
+        $fileName = 'clean_numbers_all_'.date('Ymd_His').'.txt';
 
         return response()->streamDownload(function () use ($numbers) {
             echo implode("\n", $numbers);
@@ -165,7 +167,7 @@ class NumberScrubber extends Page
         }
 
         $numbers = $this->scrubbed['operators'][$opKey]['numbers'];
-        $fileName = "clean_{$opKey}_numbers_" . date('Ymd_His') . '.txt';
+        $fileName = "clean_{$opKey}_numbers_".date('Ymd_His').'.txt';
 
         return response()->streamDownload(function () use ($numbers) {
             echo implode("\n", $numbers);
@@ -179,7 +181,7 @@ class NumberScrubber extends Page
         }
 
         $numbers = $this->scrubbed['invalid_numbers'];
-        $fileName = 'invalid_numbers_' . date('Ymd_His') . '.txt';
+        $fileName = 'invalid_numbers_'.date('Ymd_His').'.txt';
 
         return response()->streamDownload(function () use ($numbers) {
             echo implode("\n", $numbers);

@@ -32,7 +32,7 @@ final class AdminMiddleware
             }
 
             if ($request->user()->isUser()) {
-                return redirect('/');
+                return redirect('/dashboard');
             }
         }
 

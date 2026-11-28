@@ -24,6 +24,20 @@ final class IvrResponsesReport extends Page
 {
     use WithPagination;
 
+    public string $date_range = 'this_month';
+
+    public ?string $from_date = null;
+
+    public ?string $to_date = null;
+
+    public ?string $ivr_campaign_id = 'all';
+
+    public string $key_filter = 'all';
+
+    public string $search = '';
+
+    public int $per_page = 25;
+
     protected static string|BackedEnum|null $navigationIcon = Tabler::Dialpad;
 
     protected static string|UnitEnum|null $navigationGroup = UserNavigationGroup::Reports;
@@ -38,14 +52,6 @@ final class IvrResponsesReport extends Page
 
     protected string $view = 'filament.user.pages.reports.ivr-responses-report';
 
-    public string $date_range = 'this_month';
-    public ?string $from_date = null;
-    public ?string $to_date = null;
-    public ?string $ivr_campaign_id = 'all';
-    public string $key_filter = 'all';
-    public string $search = '';
-    public int $per_page = 25;
-
     public function mount(): void
     {
         $this->date_range = 'this_month';
@@ -53,6 +59,29 @@ final class IvrResponsesReport extends Page
         [$start, $end] = $reportingService->resolveDateRange('this_month');
         $this->from_date = $start->format('Y-m-d');
         $this->to_date = $end->format('Y-m-d');
+    }
+
+    public function setFilter(string $filter): void
+    {
+        $this->date_range = $filter;
+        $this->updatedDateRange($filter);
+    }
+
+    public function applyCustomDate(): void
+    {
+        $this->date_range = 'custom';
+        $this->resetPage();
+    }
+
+    public function getFilterLabelProperty(): string
+    {
+        $reportingService = app(ReportingService::class);
+
+        return $reportingService->resolveDateRange(
+            $this->date_range,
+            $this->from_date,
+            $this->to_date
+        )[2];
     }
 
     public function updatedDateRange(string $value): void
@@ -132,7 +161,7 @@ final class IvrResponsesReport extends Page
         }
 
         if (! empty($this->search)) {
-            $s = trim($this->search);
+            $s = mb_trim($this->search);
             $query->where('phone_number', 'LIKE', "%{$s}%");
         }
 
@@ -223,11 +252,11 @@ final class IvrResponsesReport extends Page
 
     public function exportCsv(): StreamedResponse
     {
-        $fileName = 'ivr_responses_' . Auth::id() . '_' . now()->format('Ymd_His') . '.csv';
+        $fileName = 'ivr_responses_'.Auth::id().'_'.now()->format('Ymd_His').'.csv';
 
         return response()->streamDownload(function () {
             $handle = fopen('php://output', 'w');
-            fputs($handle, "\xEF\xBB\xBF");
+            fwrite($handle, "\xEF\xBB\xBF");
 
             fputcsv($handle, ['--- IVR KEYPAD RESPONSES & SURVEY REPORT ---']);
             fputcsv($handle, ['Customer', Auth::user()->name]);
@@ -239,9 +268,9 @@ final class IvrResponsesReport extends Page
             fputcsv($handle, ['Total IVR Calls', $summary['total_calls']]);
             fputcsv($handle, ['Answered Calls', $summary['answered_calls']]);
             fputcsv($handle, ['Total Keypress Responses', $summary['total_responses']]);
-            fputcsv($handle, ['Response Rate (%)', $summary['response_rate'] . '%']);
-            fputcsv($handle, ['Confirmed (Key 1)', $summary['key_1_count'] . " ({$summary['key_1_rate']}%)"]);
-            fputcsv($handle, ['Cancelled (Key 2)', $summary['key_2_count'] . " ({$summary['key_2_rate']}%)"]);
+            fputcsv($handle, ['Response Rate (%)', $summary['response_rate'].'%']);
+            fputcsv($handle, ['Confirmed (Key 1)', $summary['key_1_count']." ({$summary['key_1_rate']}%)"]);
+            fputcsv($handle, ['Cancelled (Key 2)', $summary['key_2_count']." ({$summary['key_2_rate']}%)"]);
             fputcsv($handle, ['Webhooks Delivered', $summary['webhooks_delivered']]);
             fputcsv($handle, []);
 

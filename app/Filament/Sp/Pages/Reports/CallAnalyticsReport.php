@@ -7,10 +7,8 @@ namespace App\Filament\Sp\Pages\Reports;
 use App\Enums\CallStatus;
 use App\Enums\CallType;
 use App\Models\Call;
-use App\Models\User;
 use App\Services\ReportingService;
 use BackedEnum;
-use Carbon\Carbon;
 use Filament\Pages\Page;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -24,20 +22,6 @@ use UnitEnum;
 final class CallAnalyticsReport extends Page
 {
     use WithPagination;
-
-    protected static string|BackedEnum|null $navigationIcon = Tabler::ReportAnalytics;
-
-    protected static string|UnitEnum|null $navigationGroup = 'Reports & Analytics';
-
-    protected static ?string $navigationLabel = 'Call Analytics & Live Traffic';
-
-    protected static ?int $navigationSort = 1;
-
-    protected static ?string $title = 'Client Call Analytics & Live Channel Monitor';
-
-    protected static ?string $slug = 'reports/calls';
-
-    protected string $view = 'filament.sp.pages.reports.call-analytics-report';
 
     #[Url]
     public string $date_range = 'today';
@@ -63,6 +47,20 @@ final class CallAnalyticsReport extends Page
     #[Url]
     public string $poll_interval = '10s';
 
+    protected static string|BackedEnum|null $navigationIcon = Tabler::ReportAnalytics;
+
+    protected static string|UnitEnum|null $navigationGroup = 'Reports & Analytics';
+
+    protected static ?string $navigationLabel = 'Call Analytics & Live Traffic';
+
+    protected static ?int $navigationSort = 1;
+
+    protected static ?string $title = 'Client Call Analytics & Live Channel Monitor';
+
+    protected static ?string $slug = 'reports/calls';
+
+    protected string $view = 'filament.sp.pages.reports.call-analytics-report';
+
     public function mount(): void
     {
         $this->status_filter = request()->query('status_filter', $this->status_filter ?: 'all');
@@ -75,6 +73,29 @@ final class CallAnalyticsReport extends Page
         [$start, $end] = $reportingService->resolveDateRange($this->date_range);
         $this->from_date = $start->format('Y-m-d');
         $this->to_date = $end->format('Y-m-d');
+    }
+
+    public function setFilter(string $filter): void
+    {
+        $this->date_range = $filter;
+        $this->updatedDateRange($filter);
+    }
+
+    public function applyCustomDate(): void
+    {
+        $this->date_range = 'custom';
+        $this->resetPage();
+    }
+
+    public function getFilterLabelProperty(): string
+    {
+        $reportingService = app(ReportingService::class);
+
+        return $reportingService->resolveDateRange(
+            $this->date_range,
+            $this->from_date,
+            $this->to_date
+        )[2];
     }
 
     public function updatedDateRange(string $value): void
@@ -170,7 +191,7 @@ final class CallAnalyticsReport extends Page
         }
 
         if (! empty($this->search)) {
-            $s = trim($this->search);
+            $s = mb_trim($this->search);
             $query->where('phone_number', 'LIKE', "%{$s}%");
         }
 
@@ -181,14 +202,14 @@ final class CallAnalyticsReport extends Page
     {
         $query = $this->getFilteredCallsQuery();
 
-        $stats = (clone $query)->selectRaw("
+        $stats = (clone $query)->selectRaw('
             COUNT(*) as total_calls,
             SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as completed_calls,
             SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as failed_calls,
             SUM(CASE WHEN status IN (?, ?) THEN 1 ELSE 0 END) as processing_calls,
             SUM(CASE WHEN status = ? THEN duration ELSE 0 END) as total_duration,
             SUM(cost) as total_retail_cost
-        ", [
+        ', [
             CallStatus::Completed->value,
             CallStatus::Failed->value,
             CallStatus::Processing->value,
@@ -268,11 +289,11 @@ final class CallAnalyticsReport extends Page
     {
         $clean = preg_replace('/[^0-9]/', '', $phone);
         if (str_starts_with($clean, '880')) {
-            $prefix = substr($clean, 3, 2);
+            $prefix = mb_substr($clean, 3, 2);
         } elseif (str_starts_with($clean, '0')) {
-            $prefix = substr($clean, 1, 2);
+            $prefix = mb_substr($clean, 1, 2);
         } else {
-            $prefix = substr($clean, 0, 2);
+            $prefix = mb_substr($clean, 0, 2);
         }
 
         return match ($prefix) {
@@ -285,32 +306,13 @@ final class CallAnalyticsReport extends Page
         };
     }
 
-    private function formatDuration(int $seconds): string
-    {
-        if ($seconds < 60) {
-            return "{$seconds}s";
-        }
-
-        $minutes = floor($seconds / 60);
-        $rem = $seconds % 60;
-
-        if ($minutes < 60) {
-            return "{$minutes}m {$rem}s";
-        }
-
-        $hours = floor($minutes / 60);
-        $remMin = $minutes % 60;
-
-        return "{$hours}h {$remMin}m";
-    }
-
     public function exportCsv(): StreamedResponse
     {
-        $fileName = 'sp_client_calls_' . Auth::id() . '_' . now()->format('Ymd_His') . '.csv';
+        $fileName = 'sp_client_calls_'.Auth::id().'_'.now()->format('Ymd_His').'.csv';
 
         return response()->streamDownload(function () {
             $handle = fopen('php://output', 'w');
-            fputs($handle, "\xEF\xBB\xBF");
+            fwrite($handle, "\xEF\xBB\xBF");
 
             fputcsv($handle, ['--- RESELLER / SP CLIENT CALLS REPORT ---']);
             fputcsv($handle, ['Service Provider', Auth::user()->name]);
@@ -372,5 +374,24 @@ final class CallAnalyticsReport extends Page
             'date_range' => $this->date_range,
             'active_processing_count' => $this->getActiveProcessingCountProperty(),
         ];
+    }
+
+    private function formatDuration(int $seconds): string
+    {
+        if ($seconds < 60) {
+            return "{$seconds}s";
+        }
+
+        $minutes = floor($seconds / 60);
+        $rem = $seconds % 60;
+
+        if ($minutes < 60) {
+            return "{$minutes}m {$rem}s";
+        }
+
+        $hours = floor($minutes / 60);
+        $remMin = $minutes % 60;
+
+        return "{$hours}h {$remMin}m";
     }
 }

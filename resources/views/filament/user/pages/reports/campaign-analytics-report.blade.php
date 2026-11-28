@@ -1,80 +1,302 @@
 <x-filament-panels::page>
-    <div class="space-y-6">
+    <style>
+        /* Exact styles from sms.softcents.com + Pixel-perfect Mobile & PC Responsiveness */
+        .dashboard-filter-bar {
+            background: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0px 2px 10px 0px rgba(195, 208, 228, 0.25);
+            border: 1px solid #eef2f6;
+            padding: 12px 16px;
+        }
+        @media (max-width: 640px) {
+            .dashboard-filter-bar {
+                padding: 10px 12px;
+                border-radius: 10px;
+            }
+        }
+        .dark .dashboard-filter-bar {
+            background: #111827;
+            border-color: #1f2937;
+            box-shadow: none;
+        }
 
-        {{-- Filter Header Card --}}
-        <div class="p-5 rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-sm space-y-4">
-            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div>
-                    <h2 class="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                        <x-heroicon-m-funnel class="w-5 h-5 text-primary-500" />
-                        <span>Campaign Filters & Date Range</span>
-                    </h2>
-                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                        Viewing performance for: <span class="font-medium text-primary-600 dark:text-primary-400">{{ $dateLabel }}</span>
-                    </p>
+        .filter-btn-group-wrapper {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+            max-width: 100%;
+        }
+        .filter-btn-group-wrapper::-webkit-scrollbar {
+            display: none;
+        }
+        .filter-btn-group {
+            display: inline-flex;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid #4876FF;
+            flex-shrink: 0;
+            white-space: nowrap;
+        }
+        .filter-btn {
+            background: transparent;
+            color: #4876FF;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 5px 12px;
+            border: none;
+            border-right: 1px solid #4876FF;
+            cursor: pointer;
+            transition: all 0.2s;
+            user-select: none;
+        }
+        @media (max-width: 640px) {
+            .filter-btn {
+                padding: 5px 9px;
+                font-size: 11px;
+            }
+        }
+        .filter-btn:last-child {
+            border-right: none;
+        }
+        .filter-btn.active, .filter-btn:hover {
+            background: #4876FF;
+            color: #ffffff;
+        }
+
+        .gpt-dashboard-card.grid-6 {
+            display: grid;
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+            gap: 12px;
+        }
+        @media (max-width: 1400px) {
+            .gpt-dashboard-card.grid-6 {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 12px;
+            }
+        }
+        @media (max-width: 768px) {
+            .gpt-dashboard-card.grid-6 {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 10px;
+            }
+        }
+        @media (max-width: 380px) {
+            .gpt-dashboard-card.grid-6 {
+                grid-template-columns: repeat(1, minmax(0, 1fr));
+                gap: 8px;
+            }
+        }
+
+        .couter-box {
+            border-radius: 12px;
+            background: #ffffff;
+            box-shadow: 0px 4px 18px 0px rgba(195, 208, 228, 0.28);
+            border: 1px solid #f1f5f9;
+            padding: 14px 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: transform 0.2s, box-shadow 0.2s;
+            min-width: 0;
+        }
+        @media (max-width: 768px) {
+            .couter-box {
+                padding: 10px 12px;
+                gap: 10px;
+                border-radius: 10px;
+            }
+        }
+        .dark .couter-box {
+            background: #111827;
+            border-color: #1f2937;
+            box-shadow: none;
+        }
+        .couter-box:hover {
+            transform: translateY(-2px);
+            box-shadow: 0px 8px 24px 0px rgba(195, 208, 228, 0.4);
+        }
+
+        .couter-box .icons {
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        @media (max-width: 768px) {
+            .couter-box .icons {
+                width: 36px;
+                height: 36px;
+                border-radius: 8px;
+            }
+            .couter-box .icons img {
+                width: 20px !important;
+                height: 20px !important;
+            }
+        }
+        .couter-box .icons img {
+            width: 24px;
+            height: 24px;
+            object-fit: contain;
+        }
+
+        .couter-box .content-side {
+            min-width: 0;
+            flex: 1;
+            overflow: hidden;
+        }
+        .couter-box h5 {
+            color: #101828;
+            font-size: 18px;
+            line-height: 24px;
+            font-weight: 700;
+            margin: 0;
+            letter-spacing: -0.3px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        @media (max-width: 768px) {
+            .couter-box h5 {
+                font-size: 15px;
+                line-height: 20px;
+            }
+        }
+        .dark .couter-box h5 {
+            color: #f9fafb;
+        }
+        .couter-box p {
+            color: #64748b;
+            font-size: 12px;
+            font-weight: 500;
+            line-height: 16px;
+            margin: 2px 0 0 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        @media (max-width: 768px) {
+            .couter-box p {
+                font-size: 11px;
+                margin-top: 1px;
+            }
+        }
+        .dark .couter-box p {
+            color: #94a3b8;
+        }
+        .couter-box .sub-label {
+            font-size: 10px;
+            color: #94a3b8;
+            margin-top: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .new-card {
+            background: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0px 4px 20px 0px rgba(195, 208, 228, 0.25);
+            border: 1px solid #f1f5f9;
+            overflow: hidden;
+        }
+        .dark .new-card {
+            background: #111827;
+            border-color: #1f2937;
+            box-shadow: none;
+        }
+        .new-card .card-header {
+            padding: 12px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        @media (max-width: 640px) {
+            .new-card .card-header {
+                padding: 10px 14px;
+            }
+        }
+        .dark .new-card .card-header {
+            border-color: #1f2937;
+        }
+        .subscription-header {
+            background-color: #f0f4ff;
+        }
+        .dark .subscription-header {
+            background-color: #1e293b;
+        }
+    </style>
+
+    <div class="space-y-4 sm:space-y-5">
+
+        {{-- 1. Softcents Filter Bar --}}
+        <div class="dashboard-filter-bar">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 dark:border-gray-800 pb-3">
+                <div class="flex items-center gap-2.5 flex-wrap">
+                    <span class="p-2 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex-shrink-0">
+                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"/>
+                        </svg>
+                    </span>
+                    <div>
+                        <h3 class="text-sm sm:text-base font-bold text-gray-900 dark:text-gray-100 leading-tight">
+                            Campaign Performance &amp; Delivery Analytics
+                        </h3>
+                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                            ক্যাম্পেইন ডেলিভারি, এএসআর সাকসেস রেট ও বাজেট রিপোর্ট
+                        </p>
+                    </div>
                 </div>
 
-                <div class="flex items-center gap-2">
-                    <x-filament::button
-                        wire:click="exportCsv"
-                        color="success"
-                        icon="heroicon-m-arrow-down-tray"
-                        size="sm"
-                    >
-                        Export CSV
-                    </x-filament::button>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800">
+                        <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                        {{ $this->filter_label }}
+                    </span>
 
-                    <x-filament::button
-                        wire:click="resetFilters"
-                        color="gray"
-                        icon="heroicon-m-arrow-path"
-                        size="sm"
-                        outlined
-                    >
-                        Reset
-                    </x-filament::button>
+                    <button wire:click="exportCsv" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition-all shadow-2xs">
+                        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                        <span>Export CSV</span>
+                    </button>
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3 pt-2">
-                {{-- Date Range Preset --}}
-                <div>
-                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Timeframe</label>
-                    <select
-                        wire:model.live="date_range"
-                        class="w-full text-xs rounded-lg border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-200 focus:border-primary-500 focus:ring-primary-500"
-                    >
-                        <option value="today">Today</option>
-                        <option value="yesterday">Yesterday</option>
-                        <option value="this_week">This Week</option>
-                        <option value="last_7_days">Last 7 Days</option>
-                        <option value="this_month">This Month</option>
-                        <option value="last_month">Last Month</option>
-                        <option value="this_year">This Year</option>
-                        <option value="custom">Custom Range</option>
-                    </select>
+            {{-- Filter Row --}}
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pt-3">
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-wrap">
+                    <div class="filter-btn-group-wrapper">
+                        <div class="filter-btn-group shadow-2xs">
+                            <button type="button" wire:click="setFilter('today')" class="filter-btn {{ $date_range === 'today' ? 'active' : '' }}">Today</button>
+                            <button type="button" wire:click="setFilter('yesterday')" class="filter-btn {{ $date_range === 'yesterday' ? 'active' : '' }}">Yesterday</button>
+                            <button type="button" wire:click="setFilter('last_7_days')" class="filter-btn {{ $date_range === 'last_7_days' ? 'active' : '' }}">7 Days</button>
+                            <button type="button" wire:click="setFilter('this_month')" class="filter-btn {{ $date_range === 'this_month' ? 'active' : '' }}">This Month</button>
+                            <button type="button" wire:click="setFilter('last_month')" class="filter-btn {{ $date_range === 'last_month' ? 'active' : '' }}">Last Month</button>
+                            <button type="button" wire:click="setFilter('all_time')" class="filter-btn {{ $date_range === 'all_time' ? 'active' : '' }}">All Time</button>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 w-full sm:w-auto">
+                        <input type="date" wire:model.live="from_date" class="flex-1 sm:flex-initial px-2 py-1 text-xs rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-1 focus:ring-blue-500" style="height: 30px; min-width: 110px;">
+                        <span class="text-gray-400 text-xs font-bold">-</span>
+                        <input type="date" wire:model.live="to_date" class="flex-1 sm:flex-initial px-2 py-1 text-xs rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-1 focus:ring-blue-500" style="height: 30px; min-width: 110px;">
+                        <button type="button" wire:click="applyCustomDate" class="px-2.5 py-1 text-xs rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold transition-all shadow-2xs flex items-center justify-center flex-shrink-0" style="height: 30px;" title="Apply Date Range">
+                            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                        </button>
+                    </div>
                 </div>
 
-                {{-- Campaign Type --}}
-                <div>
-                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Campaign Type</label>
-                    <select
-                        wire:model.live="campaign_type"
-                        class="w-full text-xs rounded-lg border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-200 focus:border-primary-500 focus:ring-primary-500"
-                    >
-                        <option value="all">All Types (Broadcast & IVR)</option>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 w-full lg:w-auto">
+                    <select wire:model.live="campaign_type" class="text-xs rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200 py-1 px-2 focus:ring-1 focus:ring-blue-500" style="height: 30px;">
+                        <option value="all">All Types (Broadcast &amp; IVR)</option>
                         <option value="broadcast">Bulk Broadcast</option>
                         <option value="ivr">Interactive IVR</option>
                     </select>
-                </div>
 
-                {{-- Status Filter --}}
-                <div>
-                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Status</label>
-                    <select
-                        wire:model.live="status_filter"
-                        class="w-full text-xs rounded-lg border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-200 focus:border-primary-500 focus:ring-primary-500"
-                    >
+                    <select wire:model.live="status_filter" class="text-xs rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200 py-1 px-2 focus:ring-1 focus:ring-blue-500" style="height: 30px;">
                         <option value="all">All Statuses</option>
                         <option value="completed">Completed</option>
                         <option value="in_progress">In Progress</option>
@@ -83,141 +305,98 @@
                         <option value="paused">Paused</option>
                         <option value="draft">Draft</option>
                     </select>
-                </div>
 
-                {{-- Search --}}
-                <div class="sm:col-span-2">
-                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">Search Campaign Title</label>
-                    <div class="relative">
-                        <input
-                            type="text"
-                            wire:model.live.debounce.300ms="search"
-                            placeholder="Type campaign title..."
-                            class="w-full text-xs rounded-lg border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-200 focus:border-primary-500 focus:ring-primary-500 pl-8"
-                        />
-                        <x-heroicon-m-magnifying-glass class="w-4 h-4 text-gray-400 absolute left-2.5 top-2.5" />
-                    </div>
+                    <input type="text" wire:model.live.debounce.300ms="search" placeholder="Search campaign title..." class="text-xs rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200 py-1 px-2 focus:ring-1 focus:ring-blue-500" style="height: 30px;">
                 </div>
             </div>
-
-            @if($date_range === 'custom')
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-gray-100 dark:border-gray-800">
-                    <div>
-                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">From Date</label>
-                        <input
-                            type="date"
-                            wire:model.live="from_date"
-                            class="w-full text-xs rounded-lg border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-200 focus:border-primary-500 focus:ring-primary-500"
-                        />
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">To Date</label>
-                        <input
-                            type="date"
-                            wire:model.live="to_date"
-                            class="w-full text-xs rounded-lg border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-200 focus:border-primary-500 focus:ring-primary-500"
-                        />
-                    </div>
-                </div>
-            @endif
         </div>
 
-        {{-- Executive KPI Cards --}}
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-4">
+        {{-- Executive KPI Cards (Softcents Style) --}}
+        <div class="gpt-dashboard-card grid-6">
             {{-- Card 1: Total Campaigns --}}
-            <div class="p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-sm flex flex-col justify-between">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-medium text-gray-500 dark:text-gray-400">Campaigns</span>
-                    <div class="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 flex items-center justify-center">
-                        <x-heroicon-m-megaphone class="w-4 h-4" />
-                    </div>
+            <div class="couter-box">
+                <div class="icons" style="background-color: #cbffeb;">
+                    <img src="/assets/img/icon/subscription.svg" alt="Campaigns">
                 </div>
-                <div class="mt-2">
-                    <div class="text-2xl font-black text-gray-900 dark:text-white">{{ number_format($kpis['total_campaigns']) }}</div>
-                    <div class="text-[11px] text-gray-400 mt-0.5">Executed campaigns</div>
+                <div class="content-side">
+                    <h5>{{ number_format($kpis['total_campaigns']) }}</h5>
+                    <p>Total Campaigns</p>
+                    <div class="sub-label">Executed campaigns</div>
                 </div>
             </div>
 
             {{-- Card 2: Total Audience Contacts --}}
-            <div class="p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-sm flex flex-col justify-between">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-medium text-gray-500 dark:text-gray-400">Total Contacts</span>
-                    <div class="w-8 h-8 rounded-lg bg-purple-50 dark:bg-purple-950/40 text-purple-600 dark:text-purple-400 flex items-center justify-center">
-                        <x-heroicon-m-users class="w-4 h-4" />
-                    </div>
+            <div class="couter-box">
+                <div class="icons" style="background-color: #ddecff;">
+                    <img src="/assets/img/icon/support-faq.svg" alt="Contacts">
                 </div>
-                <div class="mt-2">
-                    <div class="text-2xl font-black text-gray-900 dark:text-white">{{ number_format($kpis['total_contacts']) }}</div>
-                    <div class="text-[11px] text-gray-400 mt-0.5">Total recipients</div>
+                <div class="content-side">
+                    <h5>{{ number_format($kpis['total_contacts']) }}</h5>
+                    <p>Total Contacts</p>
+                    <div class="sub-label">Total recipients</div>
                 </div>
             </div>
 
             {{-- Card 3: Answered Calls --}}
-            <div class="p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-sm flex flex-col justify-between">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-medium text-gray-500 dark:text-gray-400">Connected</span>
-                    <div class="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-                        <x-heroicon-m-phone-arrow-up-right class="w-4 h-4" />
-                    </div>
+            <div class="couter-box">
+                <div class="icons" style="background-color: #edd9ff;">
+                    <img src="/assets/img/icon/crown-king.svg" alt="Connected">
                 </div>
-                <div class="mt-2">
-                    <div class="text-2xl font-black text-emerald-600 dark:text-emerald-400">{{ number_format($kpis['total_answered']) }}</div>
-                    <div class="text-[11px] text-gray-400 mt-0.5">Calls picked up</div>
+                <div class="content-side">
+                    <h5 class="text-emerald-600">{{ number_format($kpis['total_answered']) }}</h5>
+                    <p>Connected Calls</p>
+                    <div class="sub-label">Calls picked up</div>
                 </div>
             </div>
 
             {{-- Card 4: Answer Rate ASR % --}}
-            <div class="p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-sm flex flex-col justify-between">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-medium text-gray-500 dark:text-gray-400">Average ASR</span>
-                    <div class="w-8 h-8 rounded-lg bg-teal-50 dark:bg-teal-950/40 text-teal-600 dark:text-teal-400 flex items-center justify-center">
-                        <x-heroicon-m-chart-pie class="w-4 h-4" />
-                    </div>
+            <div class="couter-box">
+                <div class="icons" style="background-color: #cbffeb;">
+                    <img src="/assets/img/icon/banner.svg" alt="ASR">
                 </div>
-                <div class="mt-2">
-                    <div class="text-2xl font-black {{ $kpis['asr_rate'] >= 70 ? 'text-emerald-600 dark:text-emerald-400' : ($kpis['asr_rate'] >= 45 ? 'text-amber-500' : 'text-rose-500') }}">
-                        {{ $kpis['asr_rate'] }}%
-                    </div>
-                    <div class="text-[11px] text-gray-400 mt-0.5">Answer Seizure Rate</div>
+                <div class="content-side">
+                    <h5 class="{{ $kpis['asr_rate'] >= 70 ? 'text-emerald-600' : ($kpis['asr_rate'] >= 45 ? 'text-amber-500' : 'text-rose-500') }}">{{ $kpis['asr_rate'] }}%</h5>
+                    <p>Average ASR</p>
+                    <div class="sub-label">Delivery rate</div>
                 </div>
             </div>
 
             {{-- Card 5: Talk-Time --}}
-            <div class="p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-sm flex flex-col justify-between">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-medium text-gray-500 dark:text-gray-400">Talk Time</span>
-                    <div class="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 flex items-center justify-center">
-                        <x-heroicon-m-clock class="w-4 h-4" />
-                    </div>
+            <div class="couter-box">
+                <div class="icons" style="background-color: #ffe9de;">
+                    <img src="/assets/img/icon/banner.svg" alt="Duration">
                 </div>
-                <div class="mt-2">
-                    <div class="text-2xl font-black text-gray-900 dark:text-white">{{ $kpis['total_duration'] }}</div>
-                    <div class="text-[11px] text-gray-400 mt-0.5">Total audio delivered</div>
+                <div class="content-side">
+                    <h5>{{ $kpis['total_duration'] }}</h5>
+                    <p>Talk Time</p>
+                    <div class="sub-label">Audio delivered</div>
                 </div>
             </div>
 
             {{-- Card 6: Total Spend --}}
-            <div class="p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-sm flex flex-col justify-between">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-medium text-gray-500 dark:text-gray-400">Total Spend</span>
-                    <div class="w-8 h-8 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 flex items-center justify-center">
-                        <x-heroicon-m-banknotes class="w-4 h-4" />
-                    </div>
+            <div class="couter-box">
+                <div class="icons" style="background-color: #e1dfff;">
+                    <img src="/assets/img/icon/credit.svg" alt="Cost">
                 </div>
-                <div class="mt-2">
-                    <div class="text-2xl font-black text-rose-600 dark:text-rose-400">৳{{ number_format($kpis['total_spend'], 2) }}</div>
-                    <div class="text-[11px] text-gray-400 mt-0.5">Campaign cost (BDT)</div>
+                <div class="content-side">
+                    <h5 class="text-rose-600">৳{{ number_format($kpis['total_spend'], 2) }}</h5>
+                    <p>Total Spend</p>
+                    <div class="sub-label">Campaign cost</div>
                 </div>
             </div>
         </div>
 
-        {{-- Campaign Performance Table --}}
-        <div class="rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-sm overflow-hidden">
-            <div class="px-5 py-4 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between">
+        {{-- Campaign Performance Table (Softcents Style) --}}
+        <div class="new-card">
+            <div class="card-header subscription-header flex items-center justify-between">
                 <div class="flex items-center gap-2">
-                    <x-heroicon-m-table-cells class="w-5 h-5 text-gray-400" />
+                    <svg class="w-4 h-4 text-primary-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"/></svg>
                     <h3 class="text-sm font-bold text-gray-900 dark:text-white">Campaign Performance Ledger</h3>
-                    <span class="text-xs px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 font-medium">
+                    <span class="text-xs px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 font-bold">
+                        {{ $campaigns->total() }} total
+                    </span>
+                </div>
+            </div>
                         {{ $campaigns->total() }} total
                     </span>
                 </div>
@@ -307,7 +486,7 @@
 
                                 {{-- Talk Time --}}
                                 <td class="py-3.5 px-4 text-center font-medium text-gray-700 dark:text-gray-300">
-                                    {{ $camp->formatted_duration }}
+                                    {{ $camp->formatted_duration ?? '-' }}
                                 </td>
 
                                 {{-- Cost --}}
@@ -341,16 +520,18 @@
                                 {{-- Actions --}}
                                 <td class="py-3.5 px-4 text-right whitespace-nowrap">
                                     <div class="flex items-center justify-end gap-1.5">
-                                        <a
-                                            href="{{ $camp->calls_report_url }}"
-                                            class="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium bg-gray-100 hover:bg-gray-200 text-gray-700 dark:bg-gray-800 dark:hover:bg-gray-700 dark:text-gray-200 transition"
-                                            title="View Call Logs"
-                                        >
-                                            <x-heroicon-m-phone class="w-3.5 h-3.5 text-gray-500" />
-                                            <span>Calls</span>
-                                        </a>
+                                        @if(!empty($camp->calls_report_url))
+                                            <a
+                                                href="{{ $camp->calls_report_url }}"
+                                                class="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium bg-gray-100 hover:bg-gray-200 text-gray-700 dark:bg-gray-800 dark:hover:bg-gray-700 dark:text-gray-200 transition"
+                                                title="View Call Logs"
+                                            >
+                                                <x-heroicon-m-phone class="w-3.5 h-3.5 text-gray-500" />
+                                                <span>Calls</span>
+                                            </a>
+                                        @endif
 
-                                        @if($camp->responses_url)
+                                        @if(!empty($camp->responses_url))
                                             <a
                                                 href="{{ $camp->responses_url }}"
                                                 class="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium bg-purple-50 hover:bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:hover:bg-purple-900/50 dark:text-purple-300 transition"
@@ -432,7 +613,7 @@
                             </div>
                             <div>
                                 <div class="text-gray-400 uppercase text-[9px]">Talk Time</div>
-                                <div class="font-bold text-gray-700 dark:text-gray-300 truncate">{{ $camp->formatted_duration }}</div>
+                                <div class="font-bold text-gray-700 dark:text-gray-300 truncate">{{ $camp->formatted_duration ?? '-' }}</div>
                             </div>
                             <div class="text-right">
                                 <div class="text-gray-400 uppercase text-[9px]">Cost</div>
@@ -458,14 +639,16 @@
 
                         {{-- Actions --}}
                         <div class="flex items-center justify-end gap-2 pt-1">
-                            <a
-                                href="{{ $camp->calls_report_url }}"
-                                class="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-medium bg-gray-100 hover:bg-gray-200 text-gray-700 dark:bg-gray-800 dark:text-gray-200"
-                            >
-                                <x-heroicon-m-phone class="w-3.5 h-3.5 text-gray-500" />
-                                <span>Calls</span>
-                            </a>
-                            @if($camp->responses_url)
+                            @if(!empty($camp->calls_report_url))
+                                <a
+                                    href="{{ $camp->calls_report_url }}"
+                                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-medium bg-gray-100 hover:bg-gray-200 text-gray-700 dark:bg-gray-800 dark:text-gray-200"
+                                >
+                                    <x-heroicon-m-phone class="w-3.5 h-3.5 text-gray-500" />
+                                    <span>Calls</span>
+                                </a>
+                            @endif
+                            @if(!empty($camp->responses_url))
                                 <a
                                     href="{{ $camp->responses_url }}"
                                     class="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-medium bg-purple-50 hover:bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300"

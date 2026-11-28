@@ -8,16 +8,18 @@ use App\Enums\UserType;
 use App\Models\User;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Throwable;
 
 final class TenantDomainService
 {
-    public const SERVER_IP = '138.252.124.48';
+    public const SERVER_IP = '138.252.125.207';
 
     public const PLATFORM_DOMAINS = [
-        'voicesms.whiteinfobd.com',
-        '138.252.124.48',
         'vsms.softcents.com',
         'softcents.com',
+        'voicesms.whiteinfobd.com',
+        '138.252.124.48',
+        '138.252.125.207',
         'vsms.ominaz.com',
         'vsms.esoftbd.net',
         '127.0.0.1',
@@ -37,14 +39,14 @@ final class TenantDomainService
      */
     public function isPlatformDomain(string $host): bool
     {
-        $normalizedHost = strtolower(trim($host));
+        $normalizedHost = mb_strtolower(mb_trim($host));
 
         // Strip port if present
         if (str_contains($normalizedHost, ':')) {
             $normalizedHost = explode(':', $normalizedHost)[0];
         }
 
-        $appHost = strtolower((string) parse_url((string) config('app.url'), PHP_URL_HOST));
+        $appHost = mb_strtolower((string) parse_url((string) config('app.url'), PHP_URL_HOST));
         if ($normalizedHost === $appHost) {
             return true;
         }
@@ -57,7 +59,7 @@ final class TenantDomainService
      */
     public function resolveByHost(string $host): ?User
     {
-        $normalizedHost = strtolower(trim($host));
+        $normalizedHost = mb_strtolower(mb_trim($host));
 
         if (str_contains($normalizedHost, ':')) {
             $normalizedHost = explode(':', $normalizedHost)[0];
@@ -76,11 +78,12 @@ final class TenantDomainService
             return $reseller;
         }
 
-        // Match by username-voicesms.whiteinfobd.com pattern
-        if (preg_match('/^([a-zA-Z0-9_\-]+)-voicesms\.whiteinfobd\.com$/i', $normalizedHost, $matches)) {
+        // Match by username-vsms.softcents.com or username-voicesms.whiteinfobd.com pattern
+        if (preg_match('/^([a-zA-Z0-9_\-]+)-(?:vsms\.softcents\.com|voicesms\.whiteinfobd\.com)$/i', $normalizedHost, $matches)) {
             $username = $matches[1];
+
             return User::whereIn('type', [UserType::Sp, UserType::Ssp])
-                ->whereRaw('LOWER(username) = ?', [strtolower($username)])
+                ->whereRaw('LOWER(username) = ?', [mb_strtolower($username)])
                 ->first();
         }
 
@@ -92,13 +95,13 @@ final class TenantDomainService
      */
     public function resolveByCode(string $code): ?User
     {
-        $raw = trim(urldecode($code));
+        $raw = mb_trim(urldecode($code));
         if (empty($raw)) {
             return null;
         }
 
-        $upper = strtoupper($raw);
-        $cleanUsername = strtolower(ltrim($raw, '@'));
+        $upper = mb_strtoupper($raw);
+        $cleanUsername = mb_strtolower(mb_ltrim($raw, '@'));
         $slug = \Illuminate\Support\Str::slug($raw);
 
         // 1. Direct match by username, ID, username-id suffix, referral_code, or case-insensitive name/brand_name
@@ -116,9 +119,9 @@ final class TenantDomainService
                     $query->orWhere('id', $trailingId);
                 }
                 $query->orWhere('referral_code', $upper)
-                    ->orWhereRaw('LOWER(name) = ?', [strtolower($raw)])
-                    ->orWhereRaw('LOWER(brand_name) = ?', [strtolower($raw)])
-                    ->orWhereRaw('LOWER(company_name) = ?', [strtolower($raw)]);
+                    ->orWhereRaw('LOWER(name) = ?', [mb_strtolower($raw)])
+                    ->orWhereRaw('LOWER(brand_name) = ?', [mb_strtolower($raw)])
+                    ->orWhereRaw('LOWER(company_name) = ?', [mb_strtolower($raw)]);
             })
             ->first();
 
@@ -153,7 +156,7 @@ final class TenantDomainService
      */
     public function verifyDomainDns(string $domain): array
     {
-        $cleanDomain = strtolower(trim($domain));
+        $cleanDomain = mb_strtolower(mb_trim($domain));
         // Remove protocol or paths if passed
         $cleanDomain = preg_replace('#^https?://#', '', $cleanDomain);
         $cleanDomain = explode('/', $cleanDomain)[0];
@@ -181,7 +184,7 @@ final class TenantDomainService
         if (is_array($cnameRecords) && count($cnameRecords) > 0) {
             foreach ($cnameRecords as $rec) {
                 if (isset($rec['target'])) {
-                    $cnameTargets[] = strtolower(rtrim($rec['target'], '.'));
+                    $cnameTargets[] = mb_strtolower(mb_rtrim($rec['target'], '.'));
                 }
             }
         }
@@ -191,16 +194,16 @@ final class TenantDomainService
             return [
                 'verified' => true,
                 'ip' => $resolvedIp,
-                'message' => 'DNS A record successfully verified pointing to ' . self::SERVER_IP . '.',
+                'message' => 'DNS A record successfully verified pointing to '.self::SERVER_IP.'.',
             ];
         }
 
         // CNAME pointing to platform host
-        if (in_array('voicesms.whiteinfobd.com', $cnameTargets, true) || in_array('vsms.whiteinfobd.com', $cnameTargets, true)) {
+        if (in_array('vsms.softcents.com', $cnameTargets, true) || in_array('voicesms.whiteinfobd.com', $cnameTargets, true) || in_array('vsms.whiteinfobd.com', $cnameTargets, true)) {
             return [
                 'verified' => true,
                 'ip' => $resolvedIp,
-                'message' => 'DNS CNAME record successfully verified pointing to voicesms.whiteinfobd.com.',
+                'message' => 'DNS CNAME record successfully verified pointing to vsms.softcents.com.',
             ];
         }
 
@@ -217,16 +220,16 @@ final class TenantDomainService
                     'message' => 'Traffic successfully reaches your Voice server through Cloudflare/CDN Proxy!',
                 ];
             }
-        } catch (\Throwable $e) {
-            Log::debug('Domain probe failed: ' . $e->getMessage());
+        } catch (Throwable $e) {
+            Log::debug('Domain probe failed: '.$e->getMessage());
         }
 
         return [
             'verified' => false,
             'ip' => $resolvedIp,
             'message' => $resolvedIp
-                ? "Domain currently points to IP ({$resolvedIp}), but expected " . self::SERVER_IP . " or CNAME voicesms.whiteinfobd.com."
-                : "Domain DNS records could not be resolved yet. Please ensure your A record or CNAME is added.",
+                ? "Domain currently points to IP ({$resolvedIp}), but expected ".self::SERVER_IP.' or CNAME vsms.softcents.com.'
+                : 'Domain DNS records could not be resolved yet. Please ensure your A record or CNAME is added.',
         ];
     }
 }

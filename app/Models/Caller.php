@@ -34,6 +34,10 @@ final class Caller extends Model
         'max_concurrency' => 'integer',
     ];
 
+    protected $attributes = [
+        'max_concurrency' => 1,
+    ];
+
     protected $appends = ['name'];
 
     public function server(): BelongsTo

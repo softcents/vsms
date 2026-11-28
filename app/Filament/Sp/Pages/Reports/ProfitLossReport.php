@@ -7,7 +7,6 @@ namespace App\Filament\Sp\Pages\Reports;
 use App\Enums\CallStatus;
 use App\Enums\CallType;
 use App\Models\Call;
-use App\Models\User;
 use App\Services\ReportingService;
 use BackedEnum;
 use Carbon\Carbon;
@@ -15,7 +14,6 @@ use Filament\Pages\Page;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use LaraZeus\Tabler\Tabler;
 use Livewire\Attributes\Url;
 use Livewire\WithPagination;
@@ -25,20 +23,6 @@ use UnitEnum;
 final class ProfitLossReport extends Page
 {
     use WithPagination;
-
-    protected static string|BackedEnum|null $navigationIcon = Tabler::ChartLine;
-
-    protected static string|UnitEnum|null $navigationGroup = 'Reports & Analytics';
-
-    protected static ?string $navigationLabel = 'Profit & Loss (P&L) Report';
-
-    protected static ?int $navigationSort = 3;
-
-    protected static ?string $title = 'Reseller Advance Profit & Loss (P&L) Statement';
-
-    protected static ?string $slug = 'reports/profit-loss';
-
-    protected string $view = 'filament.sp.pages.reports.profit-loss-report';
 
     #[Url]
     public string $date_range = 'this_month';
@@ -64,6 +48,20 @@ final class ProfitLossReport extends Page
 
     public int $per_page = 25;
 
+    protected static string|BackedEnum|null $navigationIcon = Tabler::ChartLine;
+
+    protected static string|UnitEnum|null $navigationGroup = 'Reports & Analytics';
+
+    protected static ?string $navigationLabel = 'Profit & Loss (P&L) Report';
+
+    protected static ?int $navigationSort = 3;
+
+    protected static ?string $title = 'Reseller Advance Profit & Loss (P&L) Statement';
+
+    protected static ?string $slug = 'reports/profit-loss';
+
+    protected string $view = 'filament.sp.pages.reports.profit-loss-report';
+
     public function mount(): void
     {
         $this->date_range = request()->query('date_range', $this->date_range ?: 'this_month');
@@ -75,6 +73,18 @@ final class ProfitLossReport extends Page
         [$start, $end] = $reportingService->resolveDateRange($this->date_range);
         $this->from_date = $start->format('Y-m-d');
         $this->to_date = $end->format('Y-m-d');
+    }
+
+    public function setFilter(string $filter): void
+    {
+        $this->date_range = $filter;
+        $this->updatedDateRange($filter);
+    }
+
+    public function applyCustomDate(): void
+    {
+        $this->date_range = 'custom';
+        $this->resetPage();
     }
 
     public function updatedDateRange(string $value): void
@@ -123,6 +133,17 @@ final class ProfitLossReport extends Page
     public function updatedActiveTab(): void
     {
         $this->resetPage();
+    }
+
+    public function getFilterLabelProperty(): string
+    {
+        $reportingService = app(ReportingService::class);
+
+        return $reportingService->resolveDateRange(
+            $this->date_range,
+            $this->from_date,
+            $this->to_date
+        )[2];
     }
 
     public function getFilteredCallsQuery(): Builder
@@ -182,7 +203,7 @@ final class ProfitLossReport extends Page
         }
 
         if (! empty($this->search)) {
-            $s = trim($this->search);
+            $s = mb_trim($this->search);
             $query->where('phone_number', 'LIKE', "%{$s}%");
         }
 
@@ -193,13 +214,13 @@ final class ProfitLossReport extends Page
     {
         $query = $this->getFilteredCallsQuery();
 
-        $stats = (clone $query)->selectRaw("
+        $stats = (clone $query)->selectRaw('
             COUNT(*) as total_calls,
             SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as completed_calls,
             SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as failed_calls,
             SUM(CASE WHEN status = ? THEN duration ELSE 0 END) as total_duration,
             SUM(cost) as total_sales
-        ", [
+        ', [
             CallStatus::Completed->value,
             CallStatus::Failed->value,
             CallStatus::Completed->value,
@@ -210,8 +231,8 @@ final class ProfitLossReport extends Page
         $totalDuration = (int) ($stats->total_duration ?? 0);
         $totalSales = (float) ($stats->total_sales ?? 0.0);
 
-        $spPulseRate = (float) (Auth::user()->pulse_rate ?? 0.10);
-        $spPulseDur = max(1, (int) (Auth::user()->pulse_duration ?? 10));
+        $spPulseRate = (float) (Auth::user()->pulse_rate ?: 0.06);
+        $spPulseDur = max(1, (int) (Auth::user()->pulse_duration ?: 30));
 
         $totalPulses = ceil($totalDuration / $spPulseDur);
         $wholesaleCost = $totalPulses * $spPulseRate;
@@ -242,19 +263,19 @@ final class ProfitLossReport extends Page
     {
         $sp = Auth::user();
         $clients = $sp->customers()->get();
-        $spPulseRate = (float) ($sp->pulse_rate ?? 0.10);
-        $spPulseDur = max(1, (int) ($sp->pulse_duration ?? 10));
+        $spPulseRate = (float) ($sp->pulse_rate ?: 0.06);
+        $spPulseDur = max(1, (int) ($sp->pulse_duration ?: 30));
 
         $breakdown = [];
         foreach ($clients as $client) {
             $clientQuery = (clone $this->getFilteredCallsQuery())->where('user_id', $client->id);
 
-            $stats = (clone $clientQuery)->selectRaw("
+            $stats = (clone $clientQuery)->selectRaw('
                 COUNT(*) as total_calls,
                 SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as completed_calls,
                 SUM(CASE WHEN status = ? THEN duration ELSE 0 END) as duration,
                 SUM(cost) as revenue
-            ", [CallStatus::Completed->value, CallStatus::Completed->value])->first();
+            ', [CallStatus::Completed->value, CallStatus::Completed->value])->first();
 
             $totalCalls = (int) ($stats->total_calls ?? 0);
             if ($totalCalls === 0 && $this->customer_id === (string) $client->id) {
@@ -307,8 +328,8 @@ final class ProfitLossReport extends Page
     public function getOperatorsBreakdownProperty(): array
     {
         $sp = Auth::user();
-        $spPulseRate = (float) ($sp->pulse_rate ?? 0.10);
-        $spPulseDur = max(1, (int) ($sp->pulse_duration ?? 10));
+        $spPulseRate = (float) ($sp->pulse_rate ?: 0.06);
+        $spPulseDur = max(1, (int) ($sp->pulse_duration ?: 30));
 
         $calls = (clone $this->getFilteredCallsQuery())
             ->where('status', CallStatus::Completed->value)
@@ -326,11 +347,11 @@ final class ProfitLossReport extends Page
         foreach ($calls as $call) {
             $phone = preg_replace('/[^0-9]/', '', (string) $call->phone_number);
             if (str_starts_with($phone, '880')) {
-                $prefix = substr($phone, 3, 2);
+                $prefix = mb_substr($phone, 3, 2);
             } elseif (str_starts_with($phone, '0')) {
-                $prefix = substr($phone, 1, 2);
+                $prefix = mb_substr($phone, 1, 2);
             } else {
-                $prefix = substr($phone, 0, 2);
+                $prefix = mb_substr($phone, 0, 2);
             }
 
             $key = match ($prefix) {
@@ -376,15 +397,15 @@ final class ProfitLossReport extends Page
     public function getDailyTrendProperty(): array
     {
         $sp = Auth::user();
-        $spPulseRate = (float) ($sp->pulse_rate ?? 0.10);
-        $spPulseDur = max(1, (int) ($sp->pulse_duration ?? 10));
+        $spPulseRate = (float) ($sp->pulse_rate ?: 0.06);
+        $spPulseDur = max(1, (int) ($sp->pulse_duration ?: 30));
 
         $calls = (clone $this->getFilteredCallsQuery())
             ->where('status', CallStatus::Completed->value)
-            ->selectRaw("DATE(COALESCE(initiated_at, created_at)) as period,
+            ->selectRaw('DATE(COALESCE(initiated_at, created_at)) as period,
                 COUNT(*) as count,
                 SUM(duration) as duration,
-                SUM(cost) as revenue")
+                SUM(cost) as revenue')
             ->groupBy('period')
             ->orderBy('period')
             ->get();
@@ -422,8 +443,8 @@ final class ProfitLossReport extends Page
 
     public function calculateCallMargin(Call $call): array
     {
-        $spPulseRate = (float) (Auth::user()->pulse_rate ?? 0.10);
-        $spPulseDur = max(1, (int) (Auth::user()->pulse_duration ?? 10));
+        $spPulseRate = (float) (Auth::user()->pulse_rate ?: 0.06);
+        $spPulseDur = max(1, (int) (Auth::user()->pulse_duration ?: 30));
 
         $clientCost = (float) $call->cost;
         if ($call->status !== CallStatus::Completed || (float) $call->duration <= 0) {
@@ -455,11 +476,11 @@ final class ProfitLossReport extends Page
     {
         $clean = preg_replace('/[^0-9]/', '', $phone);
         if (str_starts_with($clean, '880')) {
-            $prefix = substr($clean, 3, 2);
+            $prefix = mb_substr($clean, 3, 2);
         } elseif (str_starts_with($clean, '0')) {
-            $prefix = substr($clean, 1, 2);
+            $prefix = mb_substr($clean, 1, 2);
         } else {
-            $prefix = substr($clean, 0, 2);
+            $prefix = mb_substr($clean, 0, 2);
         }
 
         return match ($prefix) {
@@ -472,36 +493,17 @@ final class ProfitLossReport extends Page
         };
     }
 
-    private function formatDuration(int $seconds): string
-    {
-        if ($seconds < 60) {
-            return "{$seconds}s";
-        }
-
-        $minutes = floor($seconds / 60);
-        $rem = $seconds % 60;
-
-        if ($minutes < 60) {
-            return "{$minutes}m {$rem}s";
-        }
-
-        $hours = floor($minutes / 60);
-        $remMin = $minutes % 60;
-
-        return "{$hours}h {$remMin}m";
-    }
-
     public function exportCsv(): StreamedResponse
     {
-        $fileName = 'reseller_pl_statement_' . Auth::id() . '_' . now()->format('Ymd_His') . '.csv';
+        $fileName = 'reseller_pl_statement_'.Auth::id().'_'.now()->format('Ymd_His').'.csv';
 
         return response()->streamDownload(function () {
             $handle = fopen('php://output', 'w');
-            fputs($handle, "\xEF\xBB\xBF");
+            fwrite($handle, "\xEF\xBB\xBF");
 
             fputcsv($handle, ['--- RESELLER PROFIT & LOSS (P&L) AUDIT STATEMENT ---']);
             fputcsv($handle, ['Service Provider / Reseller', Auth::user()->name]);
-            fputcsv($handle, ['Wholesale Rate Base', 'BDT ' . Auth::user()->pulse_rate . ' / ' . Auth::user()->pulse_duration . 's']);
+            fputcsv($handle, ['Wholesale Rate Base', 'BDT '.Auth::user()->pulse_rate.' / '.Auth::user()->pulse_duration.'s']);
             fputcsv($handle, ['Date Range Preset', $this->date_range]);
             fputcsv($handle, ['From Date', $this->from_date]);
             fputcsv($handle, ['To Date', $this->to_date]);
@@ -513,9 +515,9 @@ final class ProfitLossReport extends Page
             fputcsv($handle, ['Gross Retail Sales (BDT)', number_format($summary['total_sales'], 4)]);
             fputcsv($handle, ['Wholesale Purchase Cost (BDT)', number_format($summary['wholesale_cost'], 4)]);
             fputcsv($handle, ['Net Gross Profit (BDT)', number_format($summary['gross_profit'], 4)]);
-            fputcsv($handle, ['Profit Margin (%)', $summary['profit_margin'] . '%']);
+            fputcsv($handle, ['Profit Margin (%)', $summary['profit_margin'].'%']);
             fputcsv($handle, ['Total Calls Dispatched', $summary['total_calls']]);
-            fputcsv($handle, ['Answered Calls (ASR %)', $summary['completed_calls'] . ' (' . $summary['asr'] . '%)']);
+            fputcsv($handle, ['Answered Calls (ASR %)', $summary['completed_calls'].' ('.$summary['asr'].'%)']);
             fputcsv($handle, ['Total Billable Duration', $summary['total_duration_formatted']]);
             fputcsv($handle, []);
 
@@ -544,15 +546,15 @@ final class ProfitLossReport extends Page
                     $cb['company'],
                     $cb['phone'],
                     number_format($cb['balance'], 2),
-                    'BDT ' . $cb['client_rate'] . '/' . $cb['client_pulse'] . 's',
+                    'BDT '.$cb['client_rate'].'/'.$cb['client_pulse'].'s',
                     $cb['total_calls'],
                     $cb['completed_calls'],
-                    $cb['asr'] . '%',
+                    $cb['asr'].'%',
                     $cb['duration_formatted'],
                     number_format($cb['revenue'], 4),
                     number_format($cb['wholesale'], 4),
                     number_format($cb['profit'], 4),
-                    $cb['margin_pct'] . '%',
+                    $cb['margin_pct'].'%',
                 ]);
             }
 
@@ -568,8 +570,8 @@ final class ProfitLossReport extends Page
                     number_format($ob['revenue'], 4),
                     number_format($ob['wholesale'], 4),
                     number_format($ob['profit'], 4),
-                    $ob['margin_pct'] . '%',
-                    $ob['share_pct'] . '%',
+                    $ob['margin_pct'].'%',
+                    $ob['share_pct'].'%',
                 ]);
             }
 
@@ -592,5 +594,24 @@ final class ProfitLossReport extends Page
             'date_range' => $this->date_range,
             'active_tab' => $this->active_tab,
         ];
+    }
+
+    private function formatDuration(int $seconds): string
+    {
+        if ($seconds < 60) {
+            return "{$seconds}s";
+        }
+
+        $minutes = floor($seconds / 60);
+        $rem = $seconds % 60;
+
+        if ($minutes < 60) {
+            return "{$minutes}m {$rem}s";
+        }
+
+        $hours = floor($minutes / 60);
+        $remMin = $minutes % 60;
+
+        return "{$hours}h {$remMin}m";
     }
 }

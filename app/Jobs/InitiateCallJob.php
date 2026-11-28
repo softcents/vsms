@@ -11,7 +11,6 @@ use Exception;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
@@ -143,18 +142,53 @@ final class InitiateCallJob implements ShouldBeUnique, ShouldQueue
                 // Strip + and non-numeric characters for telco SIP compatibility
                 $phone = preg_replace('/[^0-9]/', '', $rawPhone);
                 // Bangladesh national standard format: 01XXXXXXXXX (11 digits)
-                if (str_starts_with($phone, '880') && strlen($phone) === 13) {
-                    $phone = substr($phone, 2);
+                if (str_starts_with($phone, '880') && mb_strlen($phone) === 13) {
+                    $phone = mb_substr($phone, 2);
                 }
                 $trunk = $this->call->caller->trunk_name;
                 $callerName = $this->call->caller->caller_name;
                 $callerNumber = $this->call->caller->caller_number;
+
+                // 1. Match gateway by name (case-insensitive)
+                $matchedGw = \App\Models\Gateway::where('enabled', true)
+                    ->whereRaw('LOWER(name) = ?', [mb_strtolower((string) $trunk)])
+                    ->first();
+
+                // 2. If not found by name, match by caller number
+                if (! $matchedGw && ! empty($callerNumber)) {
+                    $matchedGw = \App\Models\Gateway::where('enabled', true)
+                        ->where(function ($q) use ($callerNumber) {
+                            $q->where('from_user', $callerNumber)
+                                ->orWhere('username', $callerNumber);
+                        })
+                        ->where(function ($q) {
+                            $q->where('user_id', $this->call->user_id)
+                                ->orWhere('user_id', $this->call->user?->parent_id);
+                        })
+                        ->first();
+
+                    if (! $matchedGw) {
+                        $matchedGw = \App\Models\Gateway::where('enabled', true)
+                            ->where(function ($q) use ($callerNumber) {
+                                $q->where('from_user', $callerNumber)
+                                    ->orWhere('username', $callerNumber);
+                            })
+                            ->first();
+                    }
+                }
+
+                if ($matchedGw) {
+                    $trunk = $matchedGw->name;
+                    if (! $matchedGw->is_online) {
+                        $matchedGw->syncToFreeSwitch();
+                    }
+                }
             }
 
             // Audio path inside FreeSWITCH Docker container
             $audio = $this->call->audio;
-            $fsAudio = '/var/lib/freeswitch/sounds/' . ltrim($audio->converted_path, '/');
-            $localAudioPath = \Illuminate\Support\Facades\Storage::path($audio->converted_path);
+            $fsAudio = '/var/lib/freeswitch/sounds/'.mb_ltrim($audio->converted_path, '/');
+            $localAudioPath = Storage::path($audio->converted_path);
             if (file_exists($localAudioPath)) {
                 $targetDir = escapeshellarg(dirname($fsAudio));
                 $escapedLocal = escapeshellarg($localAudioPath);
@@ -169,17 +203,17 @@ final class InitiateCallJob implements ShouldBeUnique, ShouldQueue
                 $this->call->loadMissing(['ivrCampaign', 'user']);
                 $ivrVars = [];
                 $domain = $this->call->user?->custom_domain
-                    ?: ($this->call->user?->username ? $this->call->user->username . '-voicesms.whiteinfobd.com' : 'voicesms.whiteinfobd.com');
+                    ?: ($this->call->user?->username ? $this->call->user->username.'-vsms.softcents.com' : 'vsms.softcents.com');
                 $ivrVars[] = "domain_name='{$domain}'";
 
-                if ($this->call->ivrCampaign && !empty($this->call->ivrCampaign->key_actions)) {
+                if ($this->call->ivrCampaign && ! empty($this->call->ivrCampaign->key_actions)) {
                     foreach ($this->call->ivrCampaign->key_actions as $action) {
                         $key = (string) ($action['key'] ?? '');
                         $fwd = (string) ($action['forward_to'] ?? '');
-                        if (!empty($fwd)) {
+                        if (! empty($fwd)) {
                             $cleanFwd = preg_replace('/[^0-9]/', '', (string) $fwd);
-                            if (str_starts_with($cleanFwd, '880') && strlen($cleanFwd) === 13) {
-                                $cleanFwd = substr($cleanFwd, 2);
+                            if (str_starts_with($cleanFwd, '880') && mb_strlen($cleanFwd) === 13) {
+                                $cleanFwd = mb_substr($cleanFwd, 2);
                             }
                             $ivrVars[] = "ivr_fwd_{$key}='{$cleanFwd}'";
                             if ($key === '1') {
@@ -188,7 +222,6 @@ final class InitiateCallJob implements ShouldBeUnique, ShouldQueue
                         }
                     }
                 }
-
 
                 $ivrVarsString = implode(',', $ivrVars);
 
@@ -205,7 +238,7 @@ final class InitiateCallJob implements ShouldBeUnique, ShouldQueue
                     $phone
                 );
             } else {
-                $app = sprintf("playback(%s)", $fsAudio);
+                $app = sprintf('playback(%s)', $fsAudio);
 
                 // FreeSWITCH originate command
                 // ignore_early_media=true ensures FreeSWITCH waits for real 200 OK answer before audio playback
@@ -230,7 +263,7 @@ final class InitiateCallJob implements ShouldBeUnique, ShouldQueue
                     'result' => $result,
                 ]);
 
-                $this->refundCallCost($this->callId, 'FreeSWITCH originate failed: ' . ($result['output'] ?? 'Unknown error'));
+                $this->refundCallCost($this->callId, 'SoftSWITCH originate failed: '.($result['output'] ?? 'Unknown error'));
 
                 return;
             }

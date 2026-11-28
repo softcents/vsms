@@ -9,17 +9,18 @@ use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
-#[Signature("gateways:sync")]
-#[Description("Sync all enabled SIP gateways to FreeSWITCH and verify registration/online status")]
+#[Signature('gateways:sync')]
+#[Description('Sync all enabled SIP gateways to SoftSWITCH and verify registration/online status')]
 final class SyncGateways extends Command
 {
     public function handle(): int
     {
-        $this->info("Starting SIP Gateways synchronization to telecom voice engine...");
+        $this->info('Starting SIP Gateways synchronization to telecom voice engine...');
 
-        $gateways = Gateway::where("enabled", true)->get();
+        $gateways = Gateway::where('enabled', true)->get();
         if ($gateways->isEmpty()) {
-            $this->warn("No enabled gateways found in database.");
+            $this->warn('No enabled gateways found in database.');
+
             return Command::SUCCESS;
         }
 
@@ -31,8 +32,8 @@ final class SyncGateways extends Command
             sleep(1);
 
             $status = $gateway->checkOnlineStatus(true);
-            $regState = $status["state"] ?? ($status["status"] ?? "UNKNOWN");
-            $isOnline = $status["is_online"] ?? false;
+            $regState = $status['state'] ?? ($status['status'] ?? 'UNKNOWN');
+            $isOnline = $status['is_online'] ?? false;
 
             if ($isOnline) {
                 $this->info(" -> [{$gateway->name}]: ONLINE / {$regState}");
@@ -41,7 +42,8 @@ final class SyncGateways extends Command
             }
         }
 
-        $this->info("Gateways synchronization completed successfully.");
+        $this->info('Gateways synchronization completed successfully.');
+
         return Command::SUCCESS;
     }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Filament\Admin\Resources\Customers\Schemas;
 
 use App\Models\User;
+use BackedEnum;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
@@ -60,7 +61,7 @@ final class CustomerInfolist
                                 TextEntry::make('status')
                                     ->label('Approval Status')
                                     ->badge()
-                                    ->color(fn ($state): string => match ($state instanceof \BackedEnum ? $state->value : (string) $state) {
+                                    ->color(fn ($state): string => match ($state instanceof BackedEnum ? $state->value : (string) $state) {
                                         'approved' => 'success',
                                         'pending' => 'warning',
                                         'rejected', 'banned' => 'danger',
@@ -103,7 +104,7 @@ final class CustomerInfolist
                                 TextEntry::make('custom_domain')
                                     ->label('Custom Domain')
                                     ->icon(Tabler::World)
-                                    ->placeholder('Default White Info Portal')
+                                    ->placeholder('Default Softcents Portal')
                                     ->copyable(),
                                 TextEntry::make('created_at')
                                     ->label('Member Since')
@@ -312,7 +313,7 @@ final class CustomerInfolist
                                             return new HtmlString('<div class="p-6 bg-gray-50 dark:bg-gray-800/60 border border-dashed border-gray-300 dark:border-gray-700 rounded-xl text-center text-xs text-gray-400 font-medium">No Trade License Uploaded</div>');
                                         }
 
-                                        $isPdf = str_ends_with(strtolower((string) $state), '.pdf');
+                                        $isPdf = str_ends_with(mb_strtolower((string) $state), '.pdf');
                                         if ($isPdf) {
                                             return new HtmlString("
                                                 <div class='flex flex-col items-center justify-center p-6 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-xl text-center gap-2 h-44'>
@@ -374,7 +375,7 @@ final class CustomerInfolist
                             ->label('API IP Whitelist')
                             ->icon(Tabler::ShieldCheck)
                             ->badge()
-                            ->state(fn (User $record): string => $record->is_ip_whitelist_enabled ? 'Enabled (' . count(preg_split('/[\s,]+/', trim($record->api_ip_whitelist ?? ''), -1, PREG_SPLIT_NO_EMPTY)) . ' IPs)' : 'Disabled')
+                            ->state(fn (User $record): string => $record->is_ip_whitelist_enabled ? 'Enabled ('.count(preg_split('/[\s,]+/', mb_trim($record->api_ip_whitelist ?? ''), -1, PREG_SPLIT_NO_EMPTY)).' IPs)' : 'Disabled')
                             ->color(fn (User $record): string => $record->is_ip_whitelist_enabled ? 'success' : 'gray'),
                     ])
                     ->columns(['default' => 1, 'sm' => 2, 'lg' => 5])

@@ -40,12 +40,12 @@ final class SspPanelProvider extends PanelProvider
                     : (auth()->check() && auth()->user()->isSsp() ? auth()->user() : null);
 
                 if ($reseller) {
-                    return ($reseller->brand_name ?: $reseller->company_name ?: $reseller->name) . ' | Sub-Reseller';
+                    return ($reseller->brand_name ?: $reseller->company_name ?: $reseller->name).' | Sub-Reseller';
                 }
 
                 return 'Sub-Reseller Portal';
             })
-            ->brandLogoHeight('45px')
+            ->brandLogoHeight('75px')
             ->brandLogo(function (): ?string {
                 $reseller = app()->bound('tenant_reseller')
                     ? app('tenant_reseller')
@@ -53,6 +53,7 @@ final class SspPanelProvider extends PanelProvider
 
                 if ($reseller && ! empty($reseller->brand_logo)) {
                     $v = file_exists(public_path('storage/'.$reseller->brand_logo)) ? filemtime(public_path('storage/'.$reseller->brand_logo)) : time();
+
                     return asset('storage/'.$reseller->brand_logo).'?v='.$v;
                 }
 
@@ -65,12 +66,14 @@ final class SspPanelProvider extends PanelProvider
 
                 if ($reseller && ! empty($reseller->brand_logo)) {
                     $v = file_exists(public_path('storage/'.$reseller->brand_logo)) ? filemtime(public_path('storage/'.$reseller->brand_logo)) : time();
+
                     return asset('storage/'.$reseller->brand_logo).'?v='.$v;
                 }
 
                 return file_exists(public_path('logo-white.png')) ? url('logo-white.png?v='.filemtime(public_path('logo-white.png'))) : null;
             })
             ->favicon(url('favicon.png'))
+            ->darkMode(false)
             ->colors([
                 'primary' => Color::Teal,
             ])

@@ -16,7 +16,7 @@ final class DepositsChart extends ChartWidget
 
     protected ?string $heading = 'Deposits';
 
-    protected static ?int $sort = 5;
+    protected static ?int $sort = 6;
 
     protected function getFilters(): ?array
     {

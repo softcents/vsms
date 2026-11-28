@@ -12,6 +12,7 @@ use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class ReportingService
@@ -26,20 +27,25 @@ final class ReportingService
         $now = now();
 
         return match ($preset) {
+            'all_time' => [
+                Carbon::parse('2020-01-01')->startOfDay(),
+                $now->copy()->endOfDay(),
+                'All Time',
+            ],
             'today' => [
                 $now->copy()->startOfDay(),
                 $now->copy()->endOfDay(),
-                'Today (' . $now->format('d M Y') . ')',
+                'Today ('.$now->format('d M Y').')',
             ],
             'yesterday' => [
                 $now->copy()->subDay()->startOfDay(),
                 $now->copy()->subDay()->endOfDay(),
-                'Yesterday (' . $now->copy()->subDay()->format('d M Y') . ')',
+                'Yesterday ('.$now->copy()->subDay()->format('d M Y').')',
             ],
             'this_week' => [
                 $now->copy()->startOfWeek(),
                 $now->copy()->endOfWeek(),
-                'This Week (' . $now->copy()->startOfWeek()->format('d M') . ' - ' . $now->copy()->endOfWeek()->format('d M Y') . ')',
+                'This Week ('.$now->copy()->startOfWeek()->format('d M').' - '.$now->copy()->endOfWeek()->format('d M Y').')',
             ],
             'last_7_days' => [
                 $now->copy()->subDays(6)->startOfDay(),
@@ -49,22 +55,22 @@ final class ReportingService
             'this_month' => [
                 $now->copy()->startOfMonth(),
                 $now->copy()->endOfMonth(),
-                'This Month (' . $now->format('F Y') . ')',
+                'This Month ('.$now->format('F Y').')',
             ],
             'last_month' => [
                 $now->copy()->subMonth()->startOfMonth(),
                 $now->copy()->subMonth()->endOfMonth(),
-                'Last Month (' . $now->copy()->subMonth()->format('F Y') . ')',
+                'Last Month ('.$now->copy()->subMonth()->format('F Y').')',
             ],
             'this_year' => [
                 $now->copy()->startOfYear(),
                 $now->copy()->endOfYear(),
-                'This Year (' . $now->format('Y') . ')',
+                'This Year ('.$now->format('Y').')',
             ],
             'custom' => [
                 $from ? Carbon::parse($from)->startOfDay() : $now->copy()->subDays(30)->startOfDay(),
                 $to ? Carbon::parse($to)->endOfDay() : $now->copy()->endOfDay(),
-                'Custom Range (' . ($from ?: 'Start') . ' to ' . ($to ?: 'Now') . ')',
+                'Custom Range ('.($from ?: 'Start').' to '.($to ?: 'Now').')',
             ],
             default => [
                 $now->copy()->subDays(30)->startOfDay(),
@@ -86,7 +92,7 @@ final class ReportingService
         );
 
         $query = Call::withoutGlobalScopes()
-            ->with(['user.tariffPlan', 'caller', 'audio'])
+            ->with(['user.parent.parent', 'user.tariffPlan', 'caller', 'audio'])
             ->where(function (Builder $q) use ($start, $end) {
                 $q->whereBetween('initiated_at', [$start, $end])
                     ->orWhere(function (Builder $sq) use ($start, $end) {
@@ -108,6 +114,125 @@ final class ReportingService
         }
 
         return $query;
+    }
+
+    /**
+     * Compute financial metrics for a single call accounting for Reseller (SP/SSP) hierarchy
+     *
+     * @return array{
+     *     is_completed: bool,
+     *     duration: int,
+     *     pulses: int,
+     *     client_paid: float,
+     *     admin_revenue: float,
+     *     gateway_cost: float,
+     *     admin_profit: float,
+     *     reseller_profit: float,
+     *     is_reseller_call: bool,
+     *     top_reseller: ?User
+     * }
+     */
+    public function computeCallFinancials(Call $call, $plans = null, ?TariffPlan $defaultPlan = null): array
+    {
+        $user = $call->user;
+        $dur = (float) $call->duration;
+        $isCompleted = ($call->status === CallStatus::Completed) || ($dur > 0);
+
+        if (! $isCompleted || ! $user || $dur <= 0) {
+            return [
+                'is_completed' => false,
+                'duration' => 0,
+                'pulses' => 0,
+                'client_paid' => 0.0,
+                'admin_revenue' => 0.0,
+                'gateway_cost' => 0.0,
+                'admin_profit' => 0.0,
+                'reseller_profit' => 0.0,
+                'is_reseller_call' => false,
+                'top_reseller' => null,
+            ];
+        }
+
+        if ($plans === null) {
+            $plans = TariffPlan::all()->keyBy('id');
+        }
+        if ($defaultPlan === null) {
+            $defaultPlan = TariffPlan::whereNull('user_id')->where('is_default', true)->first()
+                ?? TariffPlan::whereNull('user_id')->first()
+                ?? TariffPlan::where('is_default', true)->first();
+        }
+
+        // Admin gateway purchase rate always comes from system/gateway plan (where user_id is null)
+        $gatewayPlan = $defaultPlan;
+        if ($user->tariff_plan_id && isset($plans[$user->tariff_plan_id])) {
+            $userPlan = $plans[$user->tariff_plan_id];
+            if ($userPlan->user_id === null) {
+                $gatewayPlan = $userPlan;
+            }
+        }
+
+        $gatewayPulseDuration = (int) ($gatewayPlan?->pulse_duration ?: 30);
+        $gatewayPurchaseRate = (float) ($gatewayPlan?->purchase_rate ?: 0.01);
+
+        $clientPulseDuration = (int) ($user->pulse_duration ?: ($gatewayPlan?->pulse_duration ?: 30));
+        $clientRate = (float) ($user->pulse_rate ?: ($gatewayPlan?->selling_rate ?: 0.25));
+        $clientPulses = max(1, (int) ceil($dur / $clientPulseDuration));
+        $clientPaid = (float) $call->cost > 0 ? (float) $call->cost : round($clientPulses * $clientRate, 4);
+
+        // Find top-level parent directly under Super Admin
+        $curr = $user;
+        $topParent = null;
+        while ($curr && $curr->parent_id) {
+            $parent = $curr->parent;
+            if (! $parent) {
+                break;
+            }
+            $topParent = $parent;
+            $curr = $parent;
+        }
+
+        $gatewayPulses = max(1, (int) ceil($dur / $gatewayPulseDuration));
+        $costToAdmin = round($gatewayPulses * $gatewayPurchaseRate, 4);
+
+        if ($topParent) {
+            $spPulseDur = max(1, (int) ($topParent->pulse_duration ?: 30));
+            $spPulses = max(1, (int) ceil($dur / $spPulseDur));
+            $spRate = (float) ($topParent->pulse_rate ?: 0.06);
+            $adminRevenue = round($spPulses * $spRate, 4);
+            $resellerProfit = max(0.0, $clientPaid - $adminRevenue);
+
+            if ($gatewayPurchaseRate >= $spRate) {
+                $gatewayPurchaseRate = 0.01;
+            }
+            $costToAdmin = round($spPulses * $gatewayPurchaseRate, 4);
+
+            return [
+                'is_completed' => true,
+                'duration' => (int) $dur,
+                'pulses' => $spPulses,
+                'client_paid' => $clientPaid,
+                'admin_revenue' => $adminRevenue,
+                'gateway_cost' => $costToAdmin,
+                'admin_profit' => round($adminRevenue - $costToAdmin, 4),
+                'reseller_profit' => round($resellerProfit, 4),
+                'is_reseller_call' => true,
+                'top_reseller' => $topParent,
+            ];
+        }
+
+        // Direct Super Admin client
+        return [
+            'is_completed' => true,
+            'duration' => (int) $dur,
+            'pulses' => $clientPulses,
+            'client_paid' => $clientPaid,
+            'admin_revenue' => $clientPaid,
+            'gateway_cost' => $costToAdmin,
+            'admin_profit' => round($clientPaid - $costToAdmin, 4),
+            'reseller_profit' => 0.0,
+            'is_reseller_call' => false,
+            'top_reseller' => null,
+        ];
     }
 
     /**
@@ -133,35 +258,20 @@ final class ReportingService
         $totalPulses = 0;
         $totalSales = 0.0;
         $totalPurchaseCost = 0.0;
+        $totalRetailSales = 0.0;
+        $totalResellerProfit = 0.0;
 
         foreach ($calls as $call) {
-            $user = $call->user;
-            $plan = ($user && $user->tariff_plan_id && isset($plans[$user->tariff_plan_id]))
-                ? $plans[$user->tariff_plan_id]
-                : $defaultPlan;
+            $fin = $this->computeCallFinancials($call, $plans, $defaultPlan);
 
-            $pulseDuration = (int) ($plan?->pulse_duration ?: ($user?->pulse_duration ?: 30));
-            $purchaseRate = (float) ($plan?->purchase_rate ?: 0.17);
-            $sellingRate = (float) ($plan?->selling_rate ?: ($user?->pulse_rate ?: 0.29));
-
-            $isCompleted = ($call->status === CallStatus::Completed) || ((float) $call->duration > 0);
-
-            if ($isCompleted) {
+            if ($fin['is_completed']) {
                 $completedCalls++;
-                $dur = (float) $call->duration;
-                $totalDuration += $dur;
-
-                $pulses = max(1, (int) ceil($dur / $pulseDuration));
-                $totalPulses += $pulses;
-
-                $sale = (float) $call->cost;
-                if ($sale <= 0.0) {
-                    $sale = round($pulses * $sellingRate, 4);
-                }
-                $cost = round($pulses * $purchaseRate, 4);
-
-                $totalSales += $sale;
-                $totalPurchaseCost += $cost;
+                $totalDuration += $fin['duration'];
+                $totalPulses += $fin['pulses'];
+                $totalSales += $fin['admin_revenue'];
+                $totalPurchaseCost += $fin['gateway_cost'];
+                $totalRetailSales += $fin['client_paid'];
+                $totalResellerProfit += $fin['reseller_profit'];
             } else {
                 $failedCalls++;
             }
@@ -191,6 +301,8 @@ final class ReportingService
             'net_profit' => round($netProfit, 2),
             'is_profit' => $netProfit >= 0,
             'profit_margin' => $profitMargin,
+            'retail_sales' => round($totalRetailSales, 2),
+            'reseller_profit' => round($totalResellerProfit, 2),
             'total_deposits' => round($totalDeposits, 2),
             'date_label' => $this->resolveDateRange(
                 $filters['date_range'] ?? 'this_month',
@@ -243,25 +355,11 @@ final class ReportingService
 
             $dailyStats[$date]['calls']++;
 
-            if ($call->status === CallStatus::Completed || (float) $call->duration > 0) {
-                $user = $call->user;
-                $plan = ($user && $user->tariff_plan_id && isset($plans[$user->tariff_plan_id]))
-                    ? $plans[$user->tariff_plan_id]
-                    : $defaultPlan;
-
-                $pulseDuration = (int) ($plan?->pulse_duration ?: ($user?->pulse_duration ?: 30));
-                $purchaseRate = (float) ($plan?->purchase_rate ?: 0.17);
-                $sellingRate = (float) ($plan?->selling_rate ?: ($user?->pulse_rate ?: 0.29));
-
-                $dur = (float) $call->duration;
-                $pulses = max(1, (int) ceil($dur / $pulseDuration));
-                $sale = (float) $call->cost ?: round($pulses * $sellingRate, 4);
-                $cost = round($pulses * $purchaseRate, 4);
-                $profit = $sale - $cost;
-
-                $dailyStats[$date]['sales'] += $sale;
-                $dailyStats[$date]['cost'] += $cost;
-                $dailyStats[$date]['profit'] += $profit;
+            $fin = $this->computeCallFinancials($call, $plans, $defaultPlan);
+            if ($fin['is_completed']) {
+                $dailyStats[$date]['sales'] += $fin['admin_revenue'];
+                $dailyStats[$date]['cost'] += $fin['gateway_cost'];
+                $dailyStats[$date]['profit'] += $fin['admin_profit'];
             }
         }
 
@@ -304,8 +402,8 @@ final class ReportingService
             $query->where('status', $statusFilter);
         }
 
-        if (trim($search) !== '') {
-            $term = trim($search);
+        if (mb_trim($search) !== '') {
+            $term = mb_trim($search);
             $query->where(function (Builder $q) use ($term) {
                 $q->where('phone_number', 'like', "%{$term}%");
                 if (is_numeric($term)) {
@@ -313,12 +411,12 @@ final class ReportingService
                 }
                 $q->orWhereHas('user', function (Builder $uq) use ($term) {
                     $uq->where('name', 'like', "%{$term}%")
-                       ->orWhere('email', 'like', "%{$term}%")
-                       ->orWhere('phone', 'like', "%{$term}%");
+                        ->orWhere('email', 'like', "%{$term}%")
+                        ->orWhere('phone', 'like', "%{$term}%");
                 });
                 $q->orWhereHas('caller', function (Builder $cq) use ($term) {
                     $cq->where('caller_name', 'like', "%{$term}%")
-                       ->orWhere('caller_number', 'like', "%{$term}%");
+                        ->orWhere('caller_number', 'like', "%{$term}%");
                 });
             });
         }
@@ -344,24 +442,16 @@ final class ReportingService
                 ? $plans[$user->tariff_plan_id]
                 : $defaultPlan;
 
-            $pulseDuration = (int) ($plan?->pulse_duration ?: ($user?->pulse_duration ?: 30));
-            $purchaseRate = (float) ($plan?->purchase_rate ?: 0.17);
-            $sellingRate = (float) ($plan?->selling_rate ?: ($user?->pulse_rate ?: 0.29));
-
+            $fin = $this->computeCallFinancials($call, $plans, $defaultPlan);
             $dur = (float) $call->duration;
-            $isCompleted = ($call->status === CallStatus::Completed) || ($dur > 0);
+            $pulseDuration = (int) ($plan?->pulse_duration ?: ($user?->pulse_duration ?: 30));
+            $purchaseRate = (float) ($plan?->purchase_rate ?: 0.01);
+            $sellingRate = (float) ($user?->pulse_rate ?: ($plan?->selling_rate ?: 0.25));
 
-            if ($isCompleted) {
-                $pulses = max(1, (int) ceil($dur / $pulseDuration));
-                $sale = (float) $call->cost ?: round($pulses * $sellingRate, 4);
-                $cost = round($pulses * $purchaseRate, 4);
-            } else {
-                $pulses = 0;
-                $sale = 0.0;
-                $cost = 0.0;
-            }
-
-            $profit = $sale - $cost;
+            $pulses = $fin['pulses'];
+            $sale = $fin['admin_revenue'];
+            $cost = $fin['gateway_cost'];
+            $profit = $fin['admin_profit'];
             $margin = $sale > 0 ? round(($profit / $sale) * 100, 2) : 0.0;
 
             $subtotalSales += $sale;
@@ -445,16 +535,13 @@ final class ReportingService
             $totalCost = 0.0;
 
             foreach ($userCalls as $c) {
-                if ($c->status === CallStatus::Completed || (float) $c->duration > 0) {
+                $fin = $this->computeCallFinancials($c, $plans, $defaultPlan);
+                if ($fin['is_completed']) {
                     $completedCalls++;
-                    $dur = (float) $c->duration;
-                    $totalDuration += $dur;
-                    $pulses = max(1, (int) ceil($dur / $pulseDuration));
-                    $totalPulses += $pulses;
-                    $sale = (float) $c->cost ?: round($pulses * $sellingRate, 4);
-                    $cost = round($pulses * $purchaseRate, 4);
-                    $totalSales += $sale;
-                    $totalCost += $cost;
+                    $totalDuration += $fin['duration'];
+                    $totalPulses += $fin['pulses'];
+                    $totalSales += $fin['admin_revenue'];
+                    $totalCost += $fin['gateway_cost'];
                 } else {
                     $failedCalls++;
                 }
@@ -642,50 +729,48 @@ final class ReportingService
      */
     public function getAllTimeSummary(): array
     {
-        $defaultPlan = TariffPlan::where('is_default', true)->first();
-        $plans = TariffPlan::all()->keyBy('id');
+        return Cache::remember('reporting_all_time_summary', 120, function () {
+            $defaultPlan = TariffPlan::where('is_default', true)->first();
+            $plans = TariffPlan::all()->keyBy('id');
 
-        $calls = Call::withoutGlobalScopes()
-            ->with(['user.tariffPlan'])
-            ->where(function ($q) {
-                $q->where('status', CallStatus::Completed)
-                  ->orWhere('duration', '>', 0);
-            })
-            ->get();
+            $calls = Call::withoutGlobalScopes()
+                ->with(['user.parent.parent', 'user.tariffPlan'])
+                ->where(function ($q) {
+                    $q->where('status', CallStatus::Completed)
+                        ->orWhere('duration', '>', 0);
+                })
+                ->get();
 
-        $allRevenue = 0.0;
-        $allCost = 0.0;
-        $allCalls = $calls->count();
+            $allRevenue = 0.0;
+            $allCost = 0.0;
+            $allRetail = 0.0;
+            $allResellerProfit = 0.0;
+            $allCalls = $calls->count();
 
-        foreach ($calls as $call) {
-            $user = $call->user;
-            $plan = ($user && $user->tariff_plan_id && isset($plans[$user->tariff_plan_id]))
-                ? $plans[$user->tariff_plan_id]
-                : $defaultPlan;
+            foreach ($calls as $call) {
+                $fin = $this->computeCallFinancials($call, $plans, $defaultPlan);
+                if ($fin['is_completed']) {
+                    $allRevenue += $fin['admin_revenue'];
+                    $allCost += $fin['gateway_cost'];
+                    $allRetail += $fin['client_paid'];
+                    $allResellerProfit += $fin['reseller_profit'];
+                }
+            }
 
-            $pulseDuration = (int) ($plan?->pulse_duration ?: 30);
-            $purchaseRate = (float) ($plan?->purchase_rate ?: 0.17);
-            $sellingRate = (float) ($plan?->selling_rate ?: ($user?->pulse_rate ?: 0.29));
+            $allProfit = $allRevenue - $allCost;
+            $allMargin = $allRevenue > 0 ? round(($allProfit / $allRevenue) * 100, 2) : 0.0;
 
-            $pulses = max(1, (int) ceil((float) $call->duration / $pulseDuration));
-            $sale = (float) $call->cost ?: round($pulses * $sellingRate, 4);
-            $cost = round($pulses * $purchaseRate, 4);
-
-            $allRevenue += $sale;
-            $allCost += $cost;
-        }
-
-        $allProfit = $allRevenue - $allCost;
-        $allMargin = $allRevenue > 0 ? round(($allProfit / $allRevenue) * 100, 2) : 0.0;
-
-        return [
-            'total_revenue' => round($allRevenue, 2),
-            'total_cost' => round($allCost, 2),
-            'total_profit' => round($allProfit, 2),
-            'is_profit' => $allProfit >= 0,
-            'margin' => $allMargin,
-            'total_calls' => $allCalls,
-        ];
+            return [
+                'total_revenue' => round($allRevenue, 2),
+                'total_cost' => round($allCost, 2),
+                'total_profit' => round($allProfit, 2),
+                'is_profit' => $allProfit >= 0,
+                'margin' => $allMargin,
+                'retail_sales' => round($allRetail, 2),
+                'reseller_profit' => round($allResellerProfit, 2),
+                'total_calls' => $allCalls,
+            ];
+        });
     }
 
     public function exportCsv(array $filters): StreamedResponse
@@ -693,7 +778,7 @@ final class ReportingService
         $summary = $this->getFinancialSummary($filters);
         $customers = $this->getCustomerBreakdown($filters);
         $ledger = $this->getDetailedCallLedger($filters, 5000, 1)['items'];
-        $fileName = 'financial_profit_loss_report_' . now()->format('Y_m_d_His') . '.csv';
+        $fileName = 'financial_profit_loss_report_'.now()->format('Y_m_d_His').'.csv';
 
         return response()->streamDownload(function () use ($summary, $customers, $ledger) {
             $handle = fopen('php://output', 'w');
@@ -707,10 +792,10 @@ final class ReportingService
             fputcsv($handle, ['Total Sales Revenue (BDT)', $summary['total_sales']]);
             fputcsv($handle, ['Total Purchase Cost (BDT)', $summary['total_purchase_cost']]);
             fputcsv($handle, ['Net Profit / Loss (BDT)', $summary['net_profit']]);
-            fputcsv($handle, ['Profit Margin (%)', $summary['profit_margin'] . '%']);
+            fputcsv($handle, ['Profit Margin (%)', $summary['profit_margin'].'%']);
             fputcsv($handle, ['Total Calls Placed', $summary['total_calls']]);
             fputcsv($handle, ['Completed Calls', $summary['completed_calls']]);
-            fputcsv($handle, ['Answer Seizure Ratio (ASR)', $summary['asr'] . '%']);
+            fputcsv($handle, ['Answer Seizure Ratio (ASR)', $summary['asr'].'%']);
             fputcsv($handle, ['Total Billable Duration', $summary['total_duration_formatted']]);
             fputcsv($handle, ['Total Pulses Consumed', $summary['total_pulses']]);
             fputcsv($handle, ['Total Recharge / Deposits', $summary['total_deposits']]);
@@ -761,7 +846,7 @@ final class ReportingService
                     $row['selling_rate'],
                     $row['sale_amount'],
                     $row['profit'],
-                    $row['margin'] . '%',
+                    $row['margin'].'%',
                     $row['status'],
                 ]);
             }
@@ -796,13 +881,13 @@ final class ReportingService
                     $c['plan_name'],
                     $c['total_calls'],
                     $c['completed_calls'],
-                    $c['asr'] . '%',
+                    $c['asr'].'%',
                     $c['total_duration'],
                     $c['total_pulses'],
                     $c['sales'],
                     $c['cost'],
                     $c['profit'],
-                    $c['margin'] . '%',
+                    $c['margin'].'%',
                 ]);
             }
 

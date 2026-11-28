@@ -5,20 +5,17 @@ declare(strict_types=1);
 namespace App\Filament\User\Resources\Calling\Extensions;
 
 use App\Enums\UserNavigationGroup;
-use App\Models\Caller;
 use App\Models\SipAccount;
 use BackedEnum;
-use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
-use Filament\Notifications\Notification;
-use Filament\Resources\Resource;
-use Filament\Schemas\Components\Grid;
-use Filament\Schemas\Components\Section;
-use Filament\Schemas\Schema;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -55,7 +52,7 @@ final class ExtensionResource extends Resource
     {
         $user = Auth::user();
         $defaultDomain = $user?->custom_domain
-            ?: ($user?->username ? $user->username . '-voicesms.whiteinfobd.com' : 'voicesms.whiteinfobd.com');
+            ?: ($user?->username ? $user->username.'-vsms.softcents.com' : 'vsms.softcents.com');
 
         return $schema
             ->components([
@@ -83,7 +80,7 @@ final class ExtensionResource extends Resource
                             ->password()
                             ->revealable()
                             ->required()
-                            ->default(fn () => 'Ext@' . rand(100000, 999999))
+                            ->default(fn () => 'Ext@'.rand(100000, 999999))
                             ->helperText('Password used to register your softphone / device.'),
 
                         Select::make('caller_id')
@@ -109,7 +106,7 @@ final class ExtensionResource extends Resource
                             ->placeholder('e.g. +8801713252758 or 01713252758')
                             ->tel()
                             ->default(fn () => Auth::user()?->phone)
-                            ->helperText('FreeSWITCH will bridge incoming calls to this mobile number whenever the extension is OFFLINE or UNANSWERED.'),
+                            ->helperText('SoftSWITCH will bridge incoming calls to this mobile number whenever the extension is OFFLINE or UNANSWERED.'),
 
                         Toggle::make('forward_on_offline')
                             ->label('Enable Offline Forwarding')

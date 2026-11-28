@@ -24,7 +24,8 @@ return new class extends Migration
 
         foreach ($users as $user) {
             if (! empty($user->username)) {
-                $used[strtolower($user->username)] = true;
+                $used[mb_strtolower($user->username)] = true;
+
                 continue;
             }
 
@@ -36,20 +37,20 @@ return new class extends Migration
                 if ($user->type === 'admin' && ! isset($used['superadmin'])) {
                     $base = 'superadmin';
                 } elseif ($user->type === 'sp') {
-                    $base = ($base !== '' ? $base : 'sp') . '-' . $user->id;
+                    $base = ($base !== '' ? $base : 'sp').'-'.$user->id;
                 } else {
-                    $base = ($base !== '' ? $base : 'user') . '-' . $user->id;
+                    $base = ($base !== '' ? $base : 'user').'-'.$user->id;
                 }
             }
 
             $candidate = $base;
             $counter = 1;
-            while (isset($used[strtolower($candidate)]) || DB::table('users')->where('username', $candidate)->where('id', '!=', $user->id)->exists()) {
-                $candidate = $base . '-' . ($counter === 1 ? $user->id : $user->id . '-' . $counter);
+            while (isset($used[mb_strtolower($candidate)]) || DB::table('users')->where('username', $candidate)->where('id', '!=', $user->id)->exists()) {
+                $candidate = $base.'-'.($counter === 1 ? $user->id : $user->id.'-'.$counter);
                 $counter++;
             }
 
-            $used[strtolower($candidate)] = true;
+            $used[mb_strtolower($candidate)] = true;
 
             DB::table('users')->where('id', $user->id)->update([
                 'username' => $candidate,

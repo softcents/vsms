@@ -23,9 +23,7 @@ final class SendIvrWebhookJob implements ShouldQueue
 
     public int $tries = 3;
 
-    public function __construct(public int $callId)
-    {
-    }
+    public function __construct(public int $callId) {}
 
     public function handle(): void
     {
@@ -57,7 +55,7 @@ final class SendIvrWebhookJob implements ShouldQueue
         $headers = [
             'Content-Type' => 'application/json',
             'Accept' => 'application/json',
-            'User-Agent' => 'WhiteInfo-IVR-Webhook/1.0',
+            'User-Agent' => 'Softcents-IVR-Webhook/1.0',
         ];
 
         if (! empty($campaign->webhook_secret)) {

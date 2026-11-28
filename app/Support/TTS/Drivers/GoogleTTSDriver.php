@@ -22,7 +22,7 @@ final class GoogleTTSDriver implements TTSDriver
 
         $url = "https://texttospeech.googleapis.com/v1/text:synthesize?key={$this->apiKey}";
 
-        $ssmlGender = match (strtolower($gender)) {
+        $ssmlGender = match (mb_strtolower($gender)) {
             'female' => 'FEMALE',
             'male' => 'MALE',
             default => 'NEUTRAL',
@@ -44,7 +44,7 @@ final class GoogleTTSDriver implements TTSDriver
 
         $response = Http::withHeaders([
             'Content-Type' => 'application/json',
-            'User-Agent' => 'WhiteInfo-Voice/1.0',
+            'User-Agent' => 'Softcents-Voice/1.0',
         ])
             ->timeout(30)
             ->post($url, $payload);

@@ -12,7 +12,7 @@ final class CallStatusChart extends ChartWidget
 {
     protected ?string $heading = 'Call Status Distribution';
 
-    protected static ?int $sort = 4;
+    protected static ?int $sort = 5;
 
     protected function getData(): array
     {

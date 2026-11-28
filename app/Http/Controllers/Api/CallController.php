@@ -50,4 +50,15 @@ final class CallController extends Controller
             ], 500);
         }
     }
+
+    #[Endpoint(title: 'Get Call Details')]
+    #[ResponseFromApiResource(CallResource::class, Call::class)]
+    public function show(#[CurrentUser] User $user, Call $call)
+    {
+        if ($call->user_id !== $user->id) {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
+
+        return new CallResource($call->unsetRelation('user'));
+    }
 }

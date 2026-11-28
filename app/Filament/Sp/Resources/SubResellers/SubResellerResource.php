@@ -8,7 +8,6 @@ use App\Enums\UserAudioType;
 use App\Enums\UserStatus;
 use App\Enums\UserType;
 use App\Filament\Sp\Resources\Customers\Actions\ApprovalAction;
-use App\Filament\Sp\Resources\Customers\Actions\AssignSenderIdsAction;
 use App\Filament\Sp\Resources\Customers\Actions\ImpersonateAction;
 use App\Filament\Sp\Resources\Customers\Actions\TransferBalanceAction;
 use App\Filament\Sp\Resources\SubResellers\Pages\CreateSubReseller;
@@ -121,7 +120,7 @@ final class SubResellerResource extends Resource
                             ->prefixIcon(Tabler::Mail)
                             ->required()
                             ->email()
-                            ->unique(ignoreRecord: true)
+                            ->unique(table: 'users', column: 'email', ignoreRecord: true, modifyRuleUsing: fn ($rule) => $rule->whereNull('deleted_at'))
                             ->maxLength(255),
                         PhoneInput::make('phone')
                             ->label('Phone Number')
@@ -163,7 +162,7 @@ final class SubResellerResource extends Resource
                                     ->minValue($spPulseRate)
                                     ->default($spPulseRate + 0.02)
                                     ->required()
-                                    ->helperText('Your base cost is BDT ' . $spPulseRate . '/pulse. Set the wholesale rate for this Sub-Reseller.'),
+                                    ->helperText('Your base cost is BDT '.$spPulseRate.'/pulse. Set the wholesale rate for this Sub-Reseller.'),
                                 TextInput::make('pulse_duration')
                                     ->prefixIcon(Tabler::ClockRecord)
                                     ->label('Pulse Duration')
@@ -183,6 +182,7 @@ final class SubResellerResource extends Resource
                                 Select::make('callers')
                                     ->relationship('callers', 'caller_number', modifyQueryUsing: function ($query) {
                                         $spCallerIds = auth()->user()->callers()->pluck('callers.id');
+
                                         return $query->whereIn('callers.id', $spCallerIds)->where('callers.enabled', true);
                                     })
                                     ->getOptionLabelFromRecordUsing(fn (\App\Models\Caller $record): string => "{$record->caller_name} <{$record->caller_number}>")
@@ -248,11 +248,11 @@ final class SubResellerResource extends Resource
                         TextEntry::make('status')->label('Status')->badge(),
                         TextEntry::make('signup_link')
                             ->label('Sub-Reseller Signup Link')
-                            ->state(fn (User $record) => url(($record->username ?: 'reseller') . '/' . $record->id . '/register'))
+                            ->state(fn (User $record) => url(($record->username ?: 'reseller').'/'.$record->id.'/register'))
                             ->copyable(),
                         TextEntry::make('login_link')
                             ->label('Sub-Reseller Login Link')
-                            ->state(fn (User $record) => url(($record->username ?: 'reseller') . '/' . $record->id . '/login'))
+                            ->state(fn (User $record) => url(($record->username ?: 'reseller').'/'.$record->id.'/login'))
                             ->copyable(),
                     ]),
             ]);
@@ -313,7 +313,7 @@ final class SubResellerResource extends Resource
                     ->sortable(),
                 TextColumn::make('pulse_rate')
                     ->label('Wholesale Rate')
-                    ->formatStateUsing(fn (User $record) => 'BDT ' . number_format((float) $record->pulse_rate, 4) . " / {$record->pulse_duration}s")
+                    ->formatStateUsing(fn (User $record) => 'BDT '.number_format((float) $record->pulse_rate, 4)." / {$record->pulse_duration}s")
                     ->sortable(),
                 TextColumn::make('status')
                     ->label('Status')

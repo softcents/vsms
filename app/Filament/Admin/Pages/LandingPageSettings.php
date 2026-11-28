@@ -21,6 +21,11 @@ use UnitEnum;
 
 final class LandingPageSettings extends Page
 {
+    /**
+     * @var array<string, mixed> | null
+     */
+    public ?array $data = [];
+
     protected static string|BackedEnum|null $navigationIcon = Tabler::Layout;
 
     protected static string|UnitEnum|null $navigationGroup = AdminNavigationGroup::Settings;
@@ -34,11 +39,6 @@ final class LandingPageSettings extends Page
     protected static ?int $navigationSort = 2;
 
     protected string $view = 'filament-panels::pages.page';
-
-    /**
-     * @var array<string, mixed> | null
-     */
-    public ?array $data = [];
 
     public function mount(): void
     {
@@ -54,9 +54,9 @@ final class LandingPageSettings extends Page
             'email' => $settings['email'] ?? 'support@softcents.com',
             'brand_name' => $settings['brand_name'] ?? 'TEXTSMS',
 
-            'slider_title' => $settings['slider_title'] ?? 'বাল্ক এসএমএস ও ভয়েস সেবা',
-            'slider_keywords' => $settings['slider_keywords'] ?? 'Masking, Non-Masking, Voice OTP, Audio Broadcast',
-            'slider_description' => $settings['slider_description'] ?? 'আপনার ব্যবসার বার্তা এখন পৌঁছাবে আরও দ্রুত ও নির্ভরযোগ্যভাবে। আমরা আপনার জন্য সব ধরনের বাল্ক কমিউনিকেশন সহজ করে দিই।',
+            'slider_title' => $settings['slider_title'] ?? 'বাল্ক ভয়েস এসএমএস সেবা',
+            'slider_keywords' => $settings['slider_keywords'] ?? 'Voice OTP, Audio Broadcast, Bulk Voice Call, IVR Campaign',
+            'slider_description' => $settings['slider_description'] ?? 'আপনার ব্যবসার বার্তা এখন পৌঁছাবে আরও দ্রুত ও নির্ভরযোগ্যভাবে। আমরা আপনার জন্য সব ধরনের ভয়েস কল ও ব্রডকাস্ট সেবা সহজ করে দিই।',
             'banner_btn1_text' => $settings['banner_btn1_text'] ?? 'Buy Now',
             'banner_btn1_link' => $settings['banner_btn1_link'] ?? '#pricing',
 
@@ -64,29 +64,29 @@ final class LandingPageSettings extends Page
             'plan_starter_title' => $settings['plan_starter_title'] ?? 'Starter Package',
             'plan_starter_price' => $settings['plan_starter_price'] ?? '500.00',
             'plan_starter_duration' => $settings['plan_starter_duration'] ?? 'yearly',
-            'plan_starter_non_masking' => $settings['plan_starter_non_masking'] ?? '0.40',
-            'plan_starter_masking' => $settings['plan_starter_masking'] ?? '0.80',
+            'plan_starter_non_masking' => $settings['plan_starter_non_masking'] ?? '0.35',
+            'plan_starter_pulse' => $settings['plan_starter_pulse'] ?? '15 Sec',
 
             // Basic Package
             'plan_basic_title' => $settings['plan_basic_title'] ?? 'Basic Package',
             'plan_basic_price' => $settings['plan_basic_price'] ?? '1,250.00',
             'plan_basic_duration' => $settings['plan_basic_duration'] ?? 'yearly',
-            'plan_basic_non_masking' => $settings['plan_basic_non_masking'] ?? '0.39',
-            'plan_basic_masking' => $settings['plan_basic_masking'] ?? '0.75',
+            'plan_basic_non_masking' => $settings['plan_basic_non_masking'] ?? '0.32',
+            'plan_basic_pulse' => $settings['plan_basic_pulse'] ?? '15 Sec',
 
             // Standard Package
             'plan_standard_title' => $settings['plan_standard_title'] ?? 'Standard Package',
             'plan_standard_price' => $settings['plan_standard_price'] ?? '2,500.00',
             'plan_standard_duration' => $settings['plan_standard_duration'] ?? 'yearly',
-            'plan_standard_non_masking' => $settings['plan_standard_non_masking'] ?? '0.37',
-            'plan_standard_masking' => $settings['plan_standard_masking'] ?? '0.70',
+            'plan_standard_non_masking' => $settings['plan_standard_non_masking'] ?? '0.30',
+            'plan_standard_pulse' => $settings['plan_standard_pulse'] ?? '15 Sec',
 
             // Business Package
             'plan_business_title' => $settings['plan_business_title'] ?? 'Business Package',
             'plan_business_price' => $settings['plan_business_price'] ?? '5,000.00',
             'plan_business_duration' => $settings['plan_business_duration'] ?? 'yearly',
-            'plan_business_non_masking' => $settings['plan_business_non_masking'] ?? '0.35',
-            'plan_business_masking' => $settings['plan_business_masking'] ?? '0.65',
+            'plan_business_non_masking' => $settings['plan_business_non_masking'] ?? '0.25',
+            'plan_business_pulse' => $settings['plan_business_pulse'] ?? '15 Sec',
 
             // Social & Footer
             'facebook_url' => $settings['facebook_url'] ?? 'https://www.facebook.com',
@@ -149,7 +149,7 @@ final class LandingPageSettings extends Page
                     ])->columns(2),
 
                 Section::make('3. Standard Package Tariff (Most Popular)')
-                    ->description('Configure the featured package (6,765 SMS standard plan rates and pricing).')
+                    ->description('Configure the featured package rates and pricing.')
                     ->icon(Tabler::Star)
                     ->schema([
                         TextInput::make('plan_standard_title')
@@ -163,12 +163,12 @@ final class LandingPageSettings extends Page
                             ->label('Duration')
                             ->required(),
                         TextInput::make('plan_standard_non_masking')
-                            ->label('Non-Masking Rate / SMS')
+                            ->label('Voice Pulse Rate')
                             ->prefix('৳')
                             ->required(),
-                        TextInput::make('plan_standard_masking')
-                            ->label('Masking Rate / SMS')
-                            ->prefix('৳')
+                        TextInput::make('plan_standard_pulse')
+                            ->label('Pulse Duration')
+                            ->placeholder('15 Sec')
                             ->required(),
                     ])->columns(3),
 
@@ -179,20 +179,20 @@ final class LandingPageSettings extends Page
                         // Starter
                         TextInput::make('plan_starter_title')->label('Starter Plan Name'),
                         TextInput::make('plan_starter_price')->label('Starter Price')->prefix('৳'),
-                        TextInput::make('plan_starter_non_masking')->label('Starter Non-Masking')->prefix('৳'),
-                        TextInput::make('plan_starter_masking')->label('Starter Masking')->prefix('৳'),
+                        TextInput::make('plan_starter_non_masking')->label('Starter Pulse Rate')->prefix('৳'),
+                        TextInput::make('plan_starter_pulse')->label('Starter Pulse Duration')->placeholder('15 Sec'),
 
                         // Basic
                         TextInput::make('plan_basic_title')->label('Basic Plan Name'),
                         TextInput::make('plan_basic_price')->label('Basic Price')->prefix('৳'),
-                        TextInput::make('plan_basic_non_masking')->label('Basic Non-Masking')->prefix('৳'),
-                        TextInput::make('plan_basic_masking')->label('Basic Masking')->prefix('৳'),
+                        TextInput::make('plan_basic_non_masking')->label('Basic Pulse Rate')->prefix('৳'),
+                        TextInput::make('plan_basic_pulse')->label('Basic Pulse Duration')->placeholder('15 Sec'),
 
                         // Business
                         TextInput::make('plan_business_title')->label('Business Plan Name'),
                         TextInput::make('plan_business_price')->label('Business Price')->prefix('৳'),
-                        TextInput::make('plan_business_non_masking')->label('Business Non-Masking')->prefix('৳'),
-                        TextInput::make('plan_business_masking')->label('Business Masking')->prefix('৳'),
+                        TextInput::make('plan_business_non_masking')->label('Business Pulse Rate')->prefix('৳'),
+                        TextInput::make('plan_business_pulse')->label('Business Pulse Duration')->placeholder('15 Sec'),
                     ])->columns(4),
 
                 Section::make('5. Social Links & Footer Copyright')
@@ -220,17 +220,6 @@ final class LandingPageSettings extends Page
             ]);
     }
 
-    protected function getFormActions(): array
-    {
-        return [
-            Action::make('save')
-                ->label('Save All Website Settings')
-                ->submit('save')
-                ->color('primary')
-                ->icon(Tabler::DeviceFloppy),
-        ];
-    }
-
     public function save(): void
     {
         $state = $this->form->getState();
@@ -243,5 +232,16 @@ final class LandingPageSettings extends Page
             ->body('All landing page changes are now live on vsms.softcents.com!')
             ->success()
             ->send();
+    }
+
+    protected function getFormActions(): array
+    {
+        return [
+            Action::make('save')
+                ->label('Save All Website Settings')
+                ->submit('save')
+                ->color('primary')
+                ->icon(Tabler::DeviceFloppy),
+        ];
     }
 }

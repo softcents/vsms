@@ -47,7 +47,7 @@ final class CustomerForm
                             ->required()
                             ->maxLength(100)
                             ->alphaDash()
-                            ->unique(ignoreRecord: true)
+                            ->unique(table: 'users', column: 'username', ignoreRecord: true, modifyRuleUsing: fn ($rule) => $rule->whereNull('deleted_at'))
                             ->disabled(fn (string $context): bool => $context === 'edit')
                             ->dehydrated(fn (string $context): bool => $context !== 'edit')
                             ->helperText(fn (string $context): string => $context === 'edit'
@@ -62,7 +62,8 @@ final class CustomerForm
                             ->prefixIcon(Tabler::Mail)
                             ->required()
                             ->email()
-                            ->maxLength(255),
+                            ->maxLength(255)
+                            ->unique(table: 'users', column: 'email', ignoreRecord: true, modifyRuleUsing: fn ($rule) => $rule->whereNull('deleted_at')),
                         PhoneInput::make('phone')
                             ->label('Phone Number')
                             ->required()
@@ -112,6 +113,7 @@ final class CustomerForm
                                     ->label('Assign Tariff Plan')
                                     ->relationship('tariffPlan', 'name', modifyQueryUsing: function ($query) {
                                         $spId = auth()->id();
+
                                         return $query->where('enabled', true)
                                             ->where(fn ($q) => $q->whereNull('user_id')->orWhere('user_id', $spId));
                                     })
@@ -159,6 +161,7 @@ final class CustomerForm
                                 Select::make('callers')
                                     ->relationship('callers', 'caller_number', modifyQueryUsing: function ($query) {
                                         $spCallerIds = auth()->user()->callers()->pluck('callers.id');
+
                                         return $query->whereIn('callers.id', $spCallerIds)->where('callers.enabled', true);
                                     })
                                     ->getOptionLabelFromRecordUsing(fn (\App\Models\Caller $record): string => "{$record->caller_name} <{$record->caller_number}>")

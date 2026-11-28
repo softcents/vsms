@@ -31,49 +31,32 @@ final class SipAccount extends Model
         return $this->belongsTo(Caller::class);
     }
 
-    protected static function booted(): void
-    {
-        static::saving(function (self $sipAccount) {
-            if (empty($sipAccount->sip_domain)) {
-                $sipAccount->sip_domain = $sipAccount->resolveDomain();
-            }
-        });
-
-        static::saved(function (self $sipAccount) {
-            $sipAccount->syncToFreeSwitch();
-        });
-
-        static::deleted(function (self $sipAccount) {
-            $sipAccount->removeFromFreeSwitch();
-        });
-    }
-
     /**
      * Resolve the SIP domain for this extension.
      */
     public function resolveDomain(): string
     {
-        if (!empty($this->sip_domain)) {
+        if (! empty($this->sip_domain)) {
             return $this->sip_domain;
         }
 
         $user = $this->user;
         if ($user) {
-            if (!empty($user->custom_domain)) {
+            if (! empty($user->custom_domain)) {
                 return $user->custom_domain;
             }
             if ($user->parent_id) {
                 $parent = User::find($user->parent_id);
-                if ($parent && !empty($parent->custom_domain)) {
+                if ($parent && ! empty($parent->custom_domain)) {
                     return $parent->custom_domain;
                 }
             }
-            if (!empty($user->username)) {
-                return $user->username . '-voicesms.whiteinfobd.com';
+            if (! empty($user->username)) {
+                return $user->username.'-vsms.softcents.com';
             }
         }
 
-        return 'voicesms.whiteinfobd.com';
+        return 'vsms.softcents.com';
     }
 
     /**
@@ -81,8 +64,9 @@ final class SipAccount extends Model
      */
     public function syncToFreeSwitch(): void
     {
-        if (!$this->enabled) {
+        if (! $this->enabled) {
             $this->removeFromFreeSwitch();
+
             return;
         }
 
@@ -109,12 +93,12 @@ final class SipAccount extends Model
             $xml .= "      <variable name=\"effective_caller_id_number\" value=\"{$callerNum}\"/>\n";
             $xml .= "      <variable name=\"outbound_caller_id_name\" value=\"{$callerName}\"/>\n";
             $xml .= "      <variable name=\"outbound_caller_id_number\" value=\"{$callerNum}\"/>\n";
-            if (!empty($this->forward_mobile)) {
+            if (! empty($this->forward_mobile)) {
                 $fwd = escapeshellcmd(preg_replace('/[^0-9+]/', '', (string) $this->forward_mobile));
                 $xml .= "      <variable name=\"forward_mobile\" value=\"{$fwd}\"/>\n";
                 $xml .= "      <variable name=\"forward_on_offline\" value=\"true\"/>\n";
             }
-            if (!empty($this->ip_whitelist)) {
+            if (! empty($this->ip_whitelist)) {
                 $xml .= "      <variable name=\"sip-force-contact\" value=\"NDLB-connectile-dysfunction\"/>\n";
             }
             $xml .= "    </variables>\n";
@@ -177,5 +161,22 @@ final class SipAccount extends Model
         } catch (Throwable) {
             // Silently continue or log
         }
+    }
+
+    protected static function booted(): void
+    {
+        self::saving(function (self $sipAccount) {
+            if (empty($sipAccount->sip_domain)) {
+                $sipAccount->sip_domain = $sipAccount->resolveDomain();
+            }
+        });
+
+        self::saved(function (self $sipAccount) {
+            $sipAccount->syncToFreeSwitch();
+        });
+
+        self::deleted(function (self $sipAccount) {
+            $sipAccount->removeFromFreeSwitch();
+        });
     }
 }

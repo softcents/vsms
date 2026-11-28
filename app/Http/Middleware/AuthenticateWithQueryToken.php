@@ -27,7 +27,7 @@ final class AuthenticateWithQueryToken
                 ?? $request->input('api_token');
 
             if ($token && is_string($token)) {
-                $request->headers->set('Authorization', 'Bearer ' . trim($token));
+                $request->headers->set('Authorization', 'Bearer '.mb_trim($token));
             }
         }
 

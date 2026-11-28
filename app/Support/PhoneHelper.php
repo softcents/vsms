@@ -10,6 +10,7 @@ final class PhoneHelper
      * Bengali digit characters mapped to English digits.
      */
     private const array BENGALI_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+
     private const array ENGLISH_DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
     /**
@@ -22,8 +23,8 @@ final class PhoneHelper
     /**
      * Normalize any Bangladeshi phone number input into standard format.
      *
-     * @param string|null $raw The raw input string
-     * @param string $format Target format: 'e164' (+8801...), '880' (8801...), 'local' (01...), 'national' (1...)
+     * @param  string|null  $raw  The raw input string
+     * @param  string  $format  Target format: 'e164' (+8801...), '880' (8801...), 'local' (01...), 'national' (1...)
      * @return string|null Formatted number or null if invalid
      */
     public static function normalize(?string $raw, string $format = 'e164'): ?string
@@ -32,7 +33,7 @@ final class PhoneHelper
             return null;
         }
 
-        $raw = trim($raw);
+        $raw = mb_trim($raw);
         if ($raw === '' || in_array($raw, ['+', '+88', '+880', '88', '880', '0'], true)) {
             return null;
         }
@@ -54,10 +55,10 @@ final class PhoneHelper
         $core = $matches[1]; // 10 digits starting with 1[3-9]
 
         return match ($format) {
-            '880' => '880' . $core,
-            'local' => '0' . $core,
+            '880' => '880'.$core,
+            'local' => '0'.$core,
             'national' => $core,
-            default => '+880' . $core, // E.164
+            default => '+880'.$core, // E.164
         };
     }
 
@@ -87,7 +88,7 @@ final class PhoneHelper
             return null;
         }
 
-        $prefix = substr($local, 0, 3);
+        $prefix = mb_substr($local, 0, 3);
 
         return match ($prefix) {
             '017', '013' => 'gp',

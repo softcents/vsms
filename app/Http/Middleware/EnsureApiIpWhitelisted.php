@@ -24,9 +24,9 @@ final class EnsureApiIpWhitelisted
                 return response()->json([
                     'status' => 'error',
                     'code' => 2003,
-                    'message' => 'Your IP address is not whitelisted (' . ($clientIp ?: 'unknown') . ').',
+                    'message' => 'Your IP address is not whitelisted ('.($clientIp ?: 'unknown').').',
                     'errors' => [
-                        'ip' => ['Your IP address (' . ($clientIp ?: 'unknown') . ') is not whitelisted in your account. Please add it to your IP Whitelist in your customer portal.'],
+                        'ip' => ['Your IP address ('.($clientIp ?: 'unknown').') is not whitelisted in your account. Please add it to your IP Whitelist in your customer portal.'],
                     ],
                 ], 403);
             }
@@ -50,7 +50,7 @@ final class EnsureApiIpWhitelisted
             if ($request->headers->has($header)) {
                 $raw = (string) $request->headers->get($header);
                 $ips = explode(',', $raw);
-                $ip = trim($ips[0]);
+                $ip = mb_trim($ips[0]);
                 if (filter_var($ip, FILTER_VALIDATE_IP)) {
                     return $ip;
                 }

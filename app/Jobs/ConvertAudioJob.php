@@ -13,6 +13,7 @@ use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use ProtoneMedia\LaravelFFMpeg\Support\FFMpeg;
+use Throwable;
 
 final class ConvertAudioJob implements ShouldQueue
 {
@@ -138,6 +139,20 @@ final class ConvertAudioJob implements ShouldQueue
             'conversion_status' => AudioConversionStatus::Completed,
             'converted_at' => now(),
         ]);
+
+        try {
+            $fsAudio = '/var/lib/freeswitch/sounds/'.mb_ltrim($outputPath, '/');
+            $localAudioPath = Storage::path($outputPath);
+            if (file_exists($localAudioPath)) {
+                $targetDir = escapeshellarg(dirname($fsAudio));
+                $escapedLocal = escapeshellarg($localAudioPath);
+                $escapedFsAudio = escapeshellarg($fsAudio);
+                \Illuminate\Support\Facades\Process::run("docker exec voice-pro-freeswitch mkdir -p {$targetDir}");
+                \Illuminate\Support\Facades\Process::run("docker cp {$escapedLocal} voice-pro-freeswitch:{$escapedFsAudio}");
+            }
+        } catch (Throwable) {
+            // InitiateCallJob also ensures file exists
+        }
     }
 
     /**

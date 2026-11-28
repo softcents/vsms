@@ -18,58 +18,58 @@ final class GatewayForm
     {
         return $schema
             ->components([
-                Section::make("SIP Gateway Connection Details")
-                    ->description("Configure your Carrier SIP Trunk / Gateway endpoint.")
+                Section::make('SIP Gateway Connection Details')
+                    ->description('Configure your Carrier SIP Trunk / Gateway endpoint.')
                     ->icon(Tabler::Router)
                     ->schema([
                         Grid::make(2)
                             ->schema([
-                                TextInput::make("name")
-                                    ->label("Gateway Name / Slug")
-                                    ->placeholder("e.g. carrier_trunk1")
+                                TextInput::make('name')
+                                    ->label('Gateway Name / Slug')
+                                    ->placeholder('e.g. carrier_trunk1')
                                     ->required()
                                     ->alphaDash()
                                     ->unique(ignoreRecord: true)
                                     ->prefixIcon(Tabler::Tag)
-                                    ->helperText("Unique lowercase identifier for this gateway."),
+                                    ->helperText('Unique lowercase identifier for this gateway.'),
 
-                                TextInput::make("from_user")
-                                    ->label("Outbound Caller ID (From User)")
-                                    ->placeholder("e.g. 09644551305")
+                                TextInput::make('from_user')
+                                    ->label('Outbound Caller ID (From User)')
+                                    ->placeholder('e.g. 09644551305')
                                     ->prefixIcon(Tabler::IdBadge)
-                                    ->helperText("Outbound Caller ID number sent to carrier switch."),
+                                    ->helperText('Outbound Caller ID number sent to carrier switch.'),
                             ]),
 
                         Grid::make(3)
                             ->schema([
-                                TextInput::make("proxy")
-                                    ->label("Gateway IP / Proxy Host")
-                                    ->placeholder("e.g. 103.234.119.204")
+                                TextInput::make('proxy')
+                                    ->label('Gateway IP / Proxy Host')
+                                    ->placeholder('e.g. 103.234.119.204')
                                     ->required()
                                     ->columnSpan(2)
                                     ->prefixIcon(Tabler::Network)
-                                    ->helperText("IP address or FQDN domain of the carrier switch/PBX."),
+                                    ->helperText('IP address or FQDN domain of the carrier switch/PBX.'),
 
-                                TextInput::make("port")
-                                    ->label("Port")
+                                TextInput::make('port')
+                                    ->label('Port')
                                     ->numeric()
                                     ->default(5060)
                                     ->required()
                                     ->prefixIcon(Tabler::Adjustments),
                             ]),
 
-                        Section::make("SIP Authentication & Registration")
+                        Section::make('SIP Authentication & Registration')
                             ->schema([
                                 Grid::make(2)
                                     ->schema([
-                                        TextInput::make("username")
-                                            ->label("SIP Username")
-                                            ->placeholder("e.g. 09639228901")
+                                        TextInput::make('username')
+                                            ->label('SIP Username')
+                                            ->placeholder('e.g. 09639228901')
                                             ->prefixIcon(Tabler::User)
                                             ->required(),
 
-                                        TextInput::make("password")
-                                            ->label("SIP Password")
+                                        TextInput::make('password')
+                                            ->label('SIP Password')
                                             ->password()
                                             ->revealable()
                                             ->prefixIcon(Tabler::Key)
@@ -78,50 +78,46 @@ final class GatewayForm
 
                                 Grid::make(2)
                                     ->schema([
-                                        TextInput::make("realm")
-                                            ->label("Auth Realm / Domain")
-                                            ->placeholder("Leave empty to use Proxy IP")
+                                        TextInput::make('realm')
+                                            ->label('Auth Realm / Domain')
+                                            ->placeholder('Leave empty to use Proxy IP')
                                             ->prefixIcon(Tabler::World),
 
-                                        Select::make("register_transport")
-                                            ->label("Transport")
+                                        Select::make('register_transport')
+                                            ->label('Transport')
                                             ->options([
-                                                "udp" => "UDP (Standard)",
-                                                "tcp" => "TCP",
-                                                "tls" => "TLS (Secure)",
+                                                'udp' => 'UDP (Standard)',
+                                                'tcp' => 'TCP',
+                                                'tls' => 'TLS (Secure)',
                                             ])
-                                            ->default("udp")
+                                            ->default('udp')
                                             ->native(false)
                                             ->required(),
                                     ]),
 
                                 Grid::make(2)
                                     ->schema([
-                                        TextInput::make("ping")
-                                            ->label("Options Ping Keepalive (Seconds)")
+                                        TextInput::make('ping')
+                                            ->label('Options Ping Keepalive (Seconds)')
                                             ->numeric()
                                             ->default(0)
-                                            ->helperText("Keep 0 to avoid carrier false-offline drops.")
-                                            ->suffix("seconds"),
+                                            ->helperText('Keep 0 to avoid carrier false-offline drops.')
+                                            ->suffix('seconds'),
 
-                                        TextInput::make("expire_seconds")
-                                            ->label("Register Expiry")
+                                        TextInput::make('expire_seconds')
+                                            ->label('Register Expiry')
                                             ->numeric()
                                             ->default(3600)
-                                            ->suffix("seconds"),
+                                            ->suffix('seconds'),
                                     ]),
 
-                                Toggle::make("register")
-                                    ->label("Enable SIP Registration (Register to Carrier)")
-                                    ->helperText("Keep enabled for carrier trunks requiring SIP registration (SoftCents, BTCL, AmberIT, etc.).")
+                                Toggle::make('register')
+                                    ->label('Enable SIP Registration (Register to Carrier)')
+                                    ->helperText('Keep enabled for carrier trunks requiring SIP registration (SoftCents, BTCL, AmberIT, etc.).')
                                     ->default(true),
 
-                                Toggle::make("caller_id_in_from")
-                                    ->label("Send Caller ID in From field")
-                                    ->default(true),
-
-                                Toggle::make("enabled")
-                                    ->label("Enable Gateway")
+                                Toggle::make('enabled')
+                                    ->label('Enable Gateway')
                                     ->default(true),
                             ]),
                     ]),

@@ -14,7 +14,6 @@ use Filament\Navigation\NavigationGroup;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
-use Filament\Support\Icons\Heroicon;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -41,12 +40,12 @@ final class SpPanelProvider extends PanelProvider
                     : (auth()->check() && auth()->user()->isSp() ? auth()->user() : null);
 
                 if ($reseller) {
-                    return ($reseller->brand_name ?: $reseller->company_name ?: $reseller->name) . ' | Reseller';
+                    return ($reseller->brand_name ?: $reseller->company_name ?: $reseller->name).' | Reseller';
                 }
 
                 return 'Reseller Portal';
             })
-            ->brandLogoHeight('45px')
+            ->brandLogoHeight('75px')
             ->brandLogo(function (): ?string {
                 $reseller = app()->bound('tenant_reseller')
                     ? app('tenant_reseller')
@@ -54,6 +53,7 @@ final class SpPanelProvider extends PanelProvider
 
                 if ($reseller && ! empty($reseller->brand_logo)) {
                     $v = file_exists(public_path('storage/'.$reseller->brand_logo)) ? filemtime(public_path('storage/'.$reseller->brand_logo)) : time();
+
                     return asset('storage/'.$reseller->brand_logo).'?v='.$v;
                 }
 
@@ -66,12 +66,14 @@ final class SpPanelProvider extends PanelProvider
 
                 if ($reseller && ! empty($reseller->brand_logo)) {
                     $v = file_exists(public_path('storage/'.$reseller->brand_logo)) ? filemtime(public_path('storage/'.$reseller->brand_logo)) : time();
+
                     return asset('storage/'.$reseller->brand_logo).'?v='.$v;
                 }
 
                 return file_exists(public_path('logo-white.png')) ? url('logo-white.png?v='.filemtime(public_path('logo-white.png'))) : null;
             })
             ->favicon(url('favicon.png'))
+            ->darkMode(false)
             ->colors([
                 'primary' => Color::Amber,
             ])

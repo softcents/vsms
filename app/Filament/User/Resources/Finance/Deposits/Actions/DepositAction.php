@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Filament\User\Resources\Finance\Deposits\Actions;
 
 use App\Enums\DepositPaymentMethod;
@@ -7,13 +9,14 @@ use App\Enums\DepositStatus;
 use App\Support\Payment\Data\PaymentRequest;
 use App\Support\Payment\Data\PaymentResponse;
 use App\Support\Payment\Payment;
+use Exception;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
 use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\DB;
 
-class DepositAction
+final class DepositAction
 {
     public static function make()
     {
@@ -66,7 +69,7 @@ class DepositAction
                             currency: 'BDT',
                             customerName: $user->name,
                             customerEmail: $user->email,
-                            customerPhone: $user->phone,
+                            customerPhone: $user->phone ?: '01700000000',
                             returnUrl: route('payments.callback', ['gateway' => $gateway, 'deposit' => $deposit->id]),
                             webhookUrl: route('payments.webhook', ['gateway' => $gateway]),
                             metadata: ['order_id' => $deposit->id, 'sp_id' => $spId]

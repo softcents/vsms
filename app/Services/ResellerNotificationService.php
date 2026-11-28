@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Enums\UserType;
 use App\Models\User;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Throwable;
 
 final class ResellerNotificationService
 {
@@ -52,13 +52,13 @@ final class ResellerNotificationService
         }
 
         $smtp = is_array($reseller->smtp_settings) ? $reseller->smtp_settings : [];
-        $host = trim((string) ($smtp['host'] ?? ''));
+        $host = mb_trim((string) ($smtp['host'] ?? ''));
         $port = (int) ($smtp['port'] ?? 587);
-        $username = trim((string) ($smtp['username'] ?? ''));
+        $username = mb_trim((string) ($smtp['username'] ?? ''));
         $password = (string) ($smtp['password'] ?? '');
-        $encryption = trim((string) ($smtp['encryption'] ?? 'tls'));
-        $fromAddress = trim((string) ($smtp['from_address'] ?? $reseller->support_email ?? $reseller->email ?? ''));
-        $fromName = trim((string) ($smtp['from_name'] ?? $reseller->brand_name ?? $reseller->company_name ?? $reseller->name ?? config('app.name')));
+        $encryption = mb_trim((string) ($smtp['encryption'] ?? 'tls'));
+        $fromAddress = mb_trim((string) ($smtp['from_address'] ?? $reseller->support_email ?? $reseller->email ?? ''));
+        $fromName = mb_trim((string) ($smtp['from_name'] ?? $reseller->brand_name ?? $reseller->company_name ?? $reseller->name ?? config('app.name')));
 
         if (empty($host) || empty($fromAddress)) {
             return false;
@@ -78,7 +78,7 @@ final class ResellerNotificationService
 
         try {
             Mail::purge('smtp');
-        } catch (\Throwable) {
+        } catch (Throwable) {
             // Ignore purge error if mailer not yet resolved
         }
 
@@ -130,15 +130,15 @@ final class ResellerNotificationService
      */
     public function sendSmsWithConfig(array $settings, string $phone, string $message): array
     {
-        $apiUrl = trim((string) ($settings['api_url'] ?? ''));
-        $method = strtoupper(trim((string) ($settings['http_method'] ?? 'GET')));
-        $apiKey = trim((string) ($settings['api_key'] ?? ''));
-        $senderId = trim((string) ($settings['sender_id'] ?? ''));
+        $apiUrl = mb_trim((string) ($settings['api_url'] ?? ''));
+        $method = mb_strtoupper(mb_trim((string) ($settings['http_method'] ?? 'GET')));
+        $apiKey = mb_trim((string) ($settings['api_key'] ?? ''));
+        $senderId = mb_trim((string) ($settings['sender_id'] ?? ''));
 
-        $toParam = trim((string) ($settings['to_param'] ?? 'to')) ?: 'to';
-        $msgParam = trim((string) ($settings['message_param'] ?? 'msg')) ?: 'msg';
-        $keyParam = trim((string) ($settings['api_key_param'] ?? 'api_key')) ?: 'api_key';
-        $senderParam = trim((string) ($settings['sender_param'] ?? 'sender_id')) ?: 'sender_id';
+        $toParam = mb_trim((string) ($settings['to_param'] ?? 'to')) ?: 'to';
+        $msgParam = mb_trim((string) ($settings['message_param'] ?? 'msg')) ?: 'msg';
+        $keyParam = mb_trim((string) ($settings['api_key_param'] ?? 'api_key')) ?: 'api_key';
+        $senderParam = mb_trim((string) ($settings['sender_param'] ?? 'sender_id')) ?: 'sender_id';
 
         if (empty($apiUrl) || empty($apiKey)) {
             return [
@@ -149,7 +149,7 @@ final class ResellerNotificationService
 
         // Normalize BD phone number (standardize to 8801XXXXXXXXX for SMS gateway)
         $cleanPhone = \App\Support\PhoneHelper::normalize($phone, '880')
-            ?? (str_starts_with(preg_replace('/[^0-9]/', '', $phone) ?: $phone, '01') ? '88' . (preg_replace('/[^0-9]/', '', $phone) ?: $phone) : (preg_replace('/[^0-9]/', '', $phone) ?: $phone));
+            ?? (str_starts_with(preg_replace('/[^0-9]/', '', $phone) ?: $phone, '01') ? '88'.(preg_replace('/[^0-9]/', '', $phone) ?: $phone) : (preg_replace('/[^0-9]/', '', $phone) ?: $phone));
 
         $payload = [
             $keyParam => $apiKey,
@@ -176,27 +176,27 @@ final class ResellerNotificationService
                 ? $request->asForm()->post($apiUrl, $payload)
                 : $request->get($apiUrl, $payload);
 
-            $body = trim($response->body());
+            $body = mb_trim($response->body());
 
             if ($response->successful()) {
                 return [
                     'success' => true,
                     'message' => 'SMS sent successfully.',
-                    'response' => substr($body, 0, 300),
+                    'response' => mb_substr($body, 0, 300),
                 ];
             }
 
             return [
                 'success' => false,
-                'message' => "SMS Gateway returned HTTP {$response->status()}: " . substr($body, 0, 200),
-                'response' => substr($body, 0, 300),
+                'message' => "SMS Gateway returned HTTP {$response->status()}: ".mb_substr($body, 0, 200),
+                'response' => mb_substr($body, 0, 300),
             ];
-        } catch (\Throwable $e) {
-            Log::warning('Reseller SMS Gateway Error: ' . $e->getMessage());
+        } catch (Throwable $e) {
+            Log::warning('Reseller SMS Gateway Error: '.$e->getMessage());
 
             return [
                 'success' => false,
-                'message' => 'SMS Gateway connection error: ' . $e->getMessage(),
+                'message' => 'SMS Gateway connection error: '.$e->getMessage(),
             ];
         }
     }
@@ -209,7 +209,7 @@ final class ResellerNotificationService
     public function sendSignupOtp(User $reseller, string $phone): array
     {
         $normalizedPhone = \App\Support\PhoneHelper::normalize($phone, '880') ?? (preg_replace('/[^0-9]/', '', $phone) ?: $phone);
-        if (strlen($normalizedPhone) < 10) {
+        if (mb_strlen($normalizedPhone) < 10) {
             return [
                 'success' => false,
                 'message' => 'Please enter a valid phone number first.',
@@ -238,11 +238,11 @@ final class ResellerNotificationService
         $normalizedPhone = \App\Support\PhoneHelper::normalize($phone, '880') ?? (preg_replace('/[^0-9]/', '', $phone) ?: $phone);
         $cachedOtp = Cache::get($this->otpCacheKey($normalizedPhone));
 
-        if (! $cachedOtp || trim($code) === '') {
+        if (! $cachedOtp || mb_trim($code) === '') {
             return false;
         }
 
-        if (hash_equals((string) $cachedOtp, trim($code))) {
+        if (hash_equals((string) $cachedOtp, mb_trim($code))) {
             Cache::forget($this->otpCacheKey($normalizedPhone));
 
             return true;
@@ -258,13 +258,13 @@ final class ResellerNotificationService
      */
     public function sendTestEmail(array $smtp, string $toEmail, string $brandName): array
     {
-        $host = trim((string) ($smtp['host'] ?? ''));
+        $host = mb_trim((string) ($smtp['host'] ?? ''));
         $port = (int) ($smtp['port'] ?? 587);
-        $username = trim((string) ($smtp['username'] ?? ''));
+        $username = mb_trim((string) ($smtp['username'] ?? ''));
         $password = (string) ($smtp['password'] ?? '');
-        $encryption = trim((string) ($smtp['encryption'] ?? 'tls'));
-        $fromAddress = trim((string) ($smtp['from_address'] ?? ''));
-        $fromName = trim((string) ($smtp['from_name'] ?? $brandName));
+        $encryption = mb_trim((string) ($smtp['encryption'] ?? 'tls'));
+        $fromAddress = mb_trim((string) ($smtp['from_address'] ?? ''));
+        $fromName = mb_trim((string) ($smtp['from_name'] ?? $brandName));
 
         if (empty($host) || empty($fromAddress) || empty($toEmail)) {
             return [
@@ -299,16 +299,16 @@ final class ResellerNotificationService
                 'success' => true,
                 'message' => "Test email sent successfully to {$toEmail} via {$host}:{$port}.",
             ];
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             return [
                 'success' => false,
-                'message' => 'SMTP Error: ' . $e->getMessage(),
+                'message' => 'SMTP Error: '.$e->getMessage(),
             ];
         }
     }
 
     private function otpCacheKey(string $normalizedPhone): string
     {
-        return 'signup_sms_otp_' . substr($normalizedPhone, -11);
+        return 'signup_sms_otp_'.mb_substr($normalizedPhone, -11);
     }
 }

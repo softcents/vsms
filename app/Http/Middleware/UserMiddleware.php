@@ -27,12 +27,12 @@ final class UserMiddleware
                 return redirect('/superadmin');
             }
 
-            if ($request->user()->isDirectSp()) {
-                return redirect('/sp');
-            }
-
             if ($request->user()->isSsp()) {
                 return redirect('/ssp');
+            }
+
+            if ($request->user()->isDirectSp() || $request->user()->isSp()) {
+                return redirect('/sp');
             }
         }
 

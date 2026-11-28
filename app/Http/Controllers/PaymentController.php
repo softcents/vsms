@@ -56,6 +56,19 @@ final class PaymentController extends Controller
             ->color($notification['color'])
             ->send();
 
+        $user = $deposit->user;
+        if ($user && ($user->isDirectSp() || $user->isSp())) {
+            return redirect('/sp/finance/deposits');
+        }
+
+        if ($user && $user->isSsp()) {
+            return redirect('/ssp/finance/deposits');
+        }
+
+        if ($user && $user->isAdmin()) {
+            return redirect('/superadmin/finance/deposits');
+        }
+
         return redirect(DepositResource::getUrl('view', [
             'record' => $deposit,
         ], panel: 'user'));

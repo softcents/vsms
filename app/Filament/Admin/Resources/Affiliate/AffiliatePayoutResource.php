@@ -19,6 +19,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\DB;
 use LaraZeus\Tabler\Tabler;
+use Throwable;
 use UnitEnum;
 
 final class AffiliatePayoutResource extends Resource
@@ -48,7 +49,7 @@ final class AffiliatePayoutResource extends Resource
                     ->badge()
                     ->color('primary')
                     ->searchable(['username', 'name', 'id'])
-                    ->description(fn (AffiliatePayout $record) => ($record->user?->name ?? '') . ' • #' . $record->user_id . ' • ' . ($record->user?->phone ?? ''))
+                    ->description(fn (AffiliatePayout $record) => ($record->user?->name ?? '').' • #'.$record->user_id.' • '.($record->user?->phone ?? ''))
                     ->weight('bold'),
                 TextColumn::make('type')
                     ->label('Method')
@@ -133,8 +134,8 @@ final class AffiliatePayoutResource extends Resource
                         ->action(function (AffiliatePayout $record, array $data): void {
                             $record->update([
                                 'status' => 'completed',
-                                'transaction_reference' => trim($data['transaction_reference']),
-                                'admin_notes' => trim($data['admin_notes'] ?? ''),
+                                'transaction_reference' => mb_trim($data['transaction_reference']),
+                                'admin_notes' => mb_trim($data['admin_notes'] ?? ''),
                                 'processed_at' => now(),
                             ]);
 
@@ -144,7 +145,8 @@ final class AffiliatePayoutResource extends Resource
                                     ->body("Your cashout of ৳{$record->amount} has been processed. TrxID: {$data['transaction_reference']}")
                                     ->success()
                                     ->sendToDatabase($record->user);
-                            } catch (\Throwable) {}
+                            } catch (Throwable) {
+                            }
 
                             Notification::make()->title('Payout Approved & Marked Sent')->success()->send();
                         }),
@@ -168,7 +170,7 @@ final class AffiliatePayoutResource extends Resource
                             DB::transaction(function () use ($record, $data) {
                                 $record->update([
                                     'status' => 'rejected',
-                                    'admin_notes' => trim($data['admin_notes']),
+                                    'admin_notes' => mb_trim($data['admin_notes']),
                                     'processed_at' => now(),
                                 ]);
 
@@ -182,7 +184,8 @@ final class AffiliatePayoutResource extends Resource
                                     ->body("Your cashout request for ৳{$record->amount} was rejected. Reason: {$data['admin_notes']}. The amount was refunded to your affiliate balance.")
                                     ->danger()
                                     ->sendToDatabase($record->user);
-                            } catch (\Throwable) {}
+                            } catch (Throwable) {
+                            }
 
                             Notification::make()->title('Payout Rejected & Refunded')->warning()->send();
                         }),

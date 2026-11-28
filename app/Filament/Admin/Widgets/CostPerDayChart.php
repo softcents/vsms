@@ -15,7 +15,7 @@ final class CostPerDayChart extends ChartWidget
 
     protected ?string $heading = 'Revenue (Cost)';
 
-    protected static ?int $sort = 3;
+    protected static ?int $sort = 4;
 
     protected function getFilters(): ?array
     {

@@ -34,7 +34,7 @@ final class CallerForm
 
                                 TextInput::make('caller_name')
                                     ->label('Caller Display Name')
-                                    ->placeholder('e.g. White Info BD')
+                                    ->placeholder('e.g. Softcents Voice')
                                     ->required()
                                     ->prefixIcon(Tabler::User)
                                     ->helperText('Display/Brand name associated with this caller ID.'),
@@ -45,17 +45,43 @@ final class CallerForm
                                 Select::make('trunk_name')
                                     ->label('My SIP Gateway / Trunk')
                                     ->options(function () {
-                                        return Gateway::query()
-                                            ->where('user_id', auth()->id())
-                                            ->where('enabled', true)
-                                            ->pluck('name', 'name')
-                                            ->toArray();
+                                        $user = auth()->user();
+                                        if (! $user) {
+                                            return [];
+                                        }
+
+                                        $query = Gateway::query()->where('enabled', true);
+
+                                        if ($user->type === 'admin') {
+                                            // Admin sees all gateways
+                                        } elseif ($user->type === 'sp') {
+                                            $clientIds = \App\Models\User::where('parent_id', $user->id)->pluck('id')->toArray();
+                                            $allowedIds = array_merge([$user->id], $clientIds);
+                                            $query->whereIn('user_id', $allowedIds);
+                                        } else {
+                                            $allowedIds = array_filter([$user->id, $user->parent_id]);
+                                            $query->whereIn('user_id', $allowedIds);
+                                        }
+
+                                        return $query->pluck('name', 'name')->toArray();
                                     })
                                     ->default(function () {
-                                        return Gateway::query()
-                                            ->where('user_id', auth()->id())
-                                            ->where('enabled', true)
-                                            ->value('name');
+                                        $user = auth()->user();
+                                        if (! $user) {
+                                            return null;
+                                        }
+
+                                        $query = Gateway::query()->where('enabled', true);
+                                        if ($user->type === 'sp') {
+                                            $clientIds = \App\Models\User::where('parent_id', $user->id)->pluck('id')->toArray();
+                                            $allowedIds = array_merge([$user->id], $clientIds);
+                                            $query->whereIn('user_id', $allowedIds);
+                                        } else {
+                                            $allowedIds = array_filter([$user->id, $user->parent_id]);
+                                            $query->whereIn('user_id', $allowedIds);
+                                        }
+
+                                        return $query->value('name');
                                     })
                                     ->required()
                                     ->searchable()
@@ -65,7 +91,7 @@ final class CallerForm
                                 TextInput::make('max_concurrency')
                                     ->label('Max Concurrent Channels')
                                     ->numeric()
-                                    ->default(10)
+                                    ->default(1)
                                     ->prefixIcon(Tabler::ChartBar)
                                     ->helperText('Maximum concurrent calls for this caller (0 for unlimited).'),
                             ]),

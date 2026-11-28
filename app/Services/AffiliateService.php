@@ -14,6 +14,7 @@ use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
+use Throwable;
 
 final class AffiliateService
 {
@@ -31,7 +32,7 @@ final class AffiliateService
             return null;
         }
 
-        $code = strtoupper(trim($code));
+        $code = mb_strtoupper(mb_trim($code));
 
         return User::query()
             ->where('referral_code', $code)
@@ -103,7 +104,7 @@ final class AffiliateService
                     ->body("You earned ৳{$commissionAmount} ({$rate}%) from referred client {$customer->name}'s deposit.")
                     ->success()
                     ->sendToDatabase($affiliate);
-            } catch (\Throwable) {
+            } catch (Throwable) {
                 // Ignore notification failure in headless/transaction contexts
             }
 
@@ -135,7 +136,7 @@ final class AffiliateService
                 'type' => 'transfer_to_balance',
                 'account_info' => 'Internal transfer to Main Voice/SMS Balance',
                 'status' => 'completed',
-                'transaction_reference' => 'AFF-TRF-' . strtoupper(Str::random(8)),
+                'transaction_reference' => 'AFF-TRF-'.mb_strtoupper(Str::random(8)),
                 'admin_notes' => 'Self-transferred to main balance',
                 'processed_at' => now(),
             ]);
@@ -154,7 +155,7 @@ final class AffiliateService
     public function requestCashout(User $user, float $amount, string $method, string $accountInfo): AffiliatePayout
     {
         if ($amount < self::MINIMUM_CASHOUT_AMOUNT) {
-            throw new InvalidArgumentException("Minimum withdrawal amount is ৳" . self::MINIMUM_CASHOUT_AMOUNT);
+            throw new InvalidArgumentException('Minimum withdrawal amount is ৳'.self::MINIMUM_CASHOUT_AMOUNT);
         }
 
         return DB::transaction(function () use ($user, $amount, $method, $accountInfo) {
@@ -172,10 +173,10 @@ final class AffiliateService
             $payout = AffiliatePayout::create([
                 'user_id' => $lockedUser->id,
                 'amount' => $amount,
-                'type' => 'withdraw_' . strtolower($method),
+                'type' => 'withdraw_'.mb_strtolower($method),
                 'account_info' => $accountInfo,
                 'status' => 'pending',
-                'transaction_reference' => 'WDR-' . strtoupper(Str::random(8)),
+                'transaction_reference' => 'WDR-'.mb_strtoupper(Str::random(8)),
             ]);
 
             return $payout;

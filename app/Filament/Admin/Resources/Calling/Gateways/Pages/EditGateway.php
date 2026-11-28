@@ -18,4 +18,22 @@ final class EditGateway extends EditRecord
             DeleteAction::make(),
         ];
     }
+
+    protected function afterSave(): void
+    {
+        /** @var \App\Models\Gateway $gateway */
+        $gateway = $this->record;
+        $gateway->syncToFreeSwitch();
+
+        if (! empty($gateway->from_user)) {
+            \App\Models\Caller::where('caller_number', mb_trim((string) $gateway->from_user))
+                ->orWhereRaw('LOWER(trunk_name) = ?', [mb_strtolower((string) $gateway->name)])
+                ->update([
+                    'trunk_name' => $gateway->name,
+                    'caller_number' => mb_trim((string) $gateway->from_user),
+                    'is_online' => $gateway->is_online,
+                    'last_synced_at' => now(),
+                ]);
+        }
+    }
 }

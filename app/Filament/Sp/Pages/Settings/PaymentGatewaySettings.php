@@ -19,10 +19,16 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Auth;
 use LaraZeus\Tabler\Tabler;
+use Throwable;
 use UnitEnum;
 
 final class PaymentGatewaySettings extends Page
 {
+    /**
+     * @var array<string, mixed> | null
+     */
+    public ?array $data = [];
+
     protected static string|BackedEnum|null $navigationIcon = Tabler::BuildingBank;
 
     protected static string|UnitEnum|null $navigationGroup = 'Billing & Finance';
@@ -36,11 +42,6 @@ final class PaymentGatewaySettings extends Page
     protected static ?string $slug = 'settings/payment-gateway';
 
     protected string $view = 'filament-panels::pages.page';
-
-    /**
-     * @var array<string, mixed> | null
-     */
-    public ?array $data = [];
 
     public function mount(): void
     {
@@ -109,34 +110,11 @@ final class PaymentGatewaySettings extends Page
             ]);
     }
 
-    protected function getFormActions(): array
-    {
-        return [
-            Action::make('save')
-                ->label('Save PipraPay Settings')
-                ->submit('save')
-                ->color('primary')
-                ->icon(Tabler::DeviceFloppy),
-        ];
-    }
-
-    protected function getHeaderActions(): array
-    {
-        return [
-            Action::make('testConnection')
-                ->label('Test PipraPay Connection')
-                ->icon(Tabler::PlugConnected)
-                ->color('info')
-                ->outlined()
-                ->action(fn () => $this->testConnection()),
-        ];
-    }
-
     public function save(): void
     {
         $state = $this->form->getState();
-        $apiKey = trim((string) ($state['piprapay_api_key'] ?? ''));
-        $baseUrl = trim((string) ($state['piprapay_base_url'] ?? '')) ?: 'https://epay.softcents.com/api';
+        $apiKey = mb_trim((string) ($state['piprapay_api_key'] ?? ''));
+        $baseUrl = mb_trim((string) ($state['piprapay_base_url'] ?? '')) ?: 'https://epay.softcents.com/api';
         $active = (bool) ($state['is_piprapay_active'] ?? false);
 
         if ($active && empty($apiKey)) {
@@ -167,8 +145,8 @@ final class PaymentGatewaySettings extends Page
     public function testConnection(): void
     {
         $state = $this->form->getState();
-        $apiKey = trim((string) ($state['piprapay_api_key'] ?? ''));
-        $baseUrl = trim((string) ($state['piprapay_base_url'] ?? '')) ?: 'https://epay.softcents.com/api';
+        $apiKey = mb_trim((string) ($state['piprapay_api_key'] ?? ''));
+        $baseUrl = mb_trim((string) ($state['piprapay_base_url'] ?? '')) ?: 'https://epay.softcents.com/api';
 
         if (empty($apiKey)) {
             Notification::make()
@@ -201,12 +179,35 @@ final class PaymentGatewaySettings extends Page
                     ->danger()
                     ->send();
             }
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             Notification::make()
                 ->title('Connection Error')
                 ->body($e->getMessage())
                 ->danger()
                 ->send();
         }
+    }
+
+    protected function getFormActions(): array
+    {
+        return [
+            Action::make('save')
+                ->label('Save PipraPay Settings')
+                ->submit('save')
+                ->color('primary')
+                ->icon(Tabler::DeviceFloppy),
+        ];
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('testConnection')
+                ->label('Test PipraPay Connection')
+                ->icon(Tabler::PlugConnected)
+                ->color('info')
+                ->outlined()
+                ->action(fn () => $this->testConnection()),
+        ];
     }
 }

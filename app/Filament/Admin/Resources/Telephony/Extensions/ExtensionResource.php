@@ -5,19 +5,18 @@ declare(strict_types=1);
 namespace App\Filament\Admin\Resources\Telephony\Extensions;
 
 use App\Enums\AdminNavigationGroup;
-use App\Models\Caller;
 use App\Models\SipAccount;
 use App\Models\User;
 use BackedEnum;
+use Filament\Actions\Action;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
-use Filament\Actions\Action;
-use Filament\Actions\DeleteAction;
-use Filament\Actions\EditAction;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -61,8 +60,8 @@ final class ExtensionResource extends Resource
                             ->afterStateUpdated(function ($state, callable $set) {
                                 $u = User::find($state);
                                 if ($u) {
-                                    $set('sip_domain', $u->custom_domain ?: ($u->username . '-voicesms.whiteinfobd.com'));
-                                    if (!empty($u->phone)) {
+                                    $set('sip_domain', $u->custom_domain ?: ($u->username.'-vsms.softcents.com'));
+                                    if (! empty($u->phone)) {
                                         $set('forward_mobile', $u->phone);
                                     }
                                 }
@@ -77,16 +76,16 @@ final class ExtensionResource extends Resource
 
                         TextInput::make('sip_domain')
                             ->label('SIP Domain / Realm')
-                            ->default('voicesms.whiteinfobd.com')
+                            ->default('vsms.softcents.com')
                             ->required()
-                            ->helperText('FreeSWITCH domain realm for this tenant.'),
+                            ->helperText('SoftSWITCH domain realm for this tenant.'),
 
                         TextInput::make('sip_password')
                             ->label('SIP Secret / Password')
                             ->password()
                             ->revealable()
                             ->required()
-                            ->default(fn () => 'Ext@' . rand(100000, 999999)),
+                            ->default(fn () => 'Ext@'.rand(100000, 999999)),
 
                         Select::make('caller_id')
                             ->label('Outbound CLI / Caller ID')
@@ -132,7 +131,7 @@ final class ExtensionResource extends Resource
 
                 TextColumn::make('user.name')
                     ->label('Assigned User')
-                    ->description(fn (SipAccount $record) => '@' . ($record->user?->username ?? 'user'))
+                    ->description(fn (SipAccount $record) => '@'.($record->user?->username ?? 'user'))
                     ->searchable()
                     ->sortable(),
 

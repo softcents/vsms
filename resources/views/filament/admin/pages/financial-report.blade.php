@@ -1,177 +1,396 @@
 <x-filament-panels::page>
-    <div class="flex flex-col gap-6 w-full min-w-0">
+    <style>
+        /* Exact styles from sms.softcents.com + Pixel-perfect Mobile & PC Responsiveness */
+        .dashboard-filter-bar {
+            background: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0px 2px 10px 0px rgba(195, 208, 228, 0.25);
+            border: 1px solid #eef2f6;
+            padding: 12px 16px;
+        }
+        @media (max-width: 640px) {
+            .dashboard-filter-bar {
+                padding: 10px 12px;
+                border-radius: 10px;
+            }
+        }
+        .dark .dashboard-filter-bar {
+            background: #111827;
+            border-color: #1f2937;
+            box-shadow: none;
+        }
 
-        {{-- Filter Control Card --}}
-        <div class="bg-white dark:bg-gray-900 rounded-xl p-4 sm:p-5 border border-gray-200 dark:border-white/10 shadow-sm">
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4 items-end">
-                {{-- Date Preset --}}
-                <div>
-                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">Date Range</label>
-                    <select wire:model.live="date_range" class="w-full text-xs sm:text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white py-2 px-3 shadow-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500">
-                        <option value="this_month">This Month</option>
-                        <option value="today">Today</option>
-                        <option value="yesterday">Yesterday</option>
-                        <option value="this_week">This Week</option>
-                        <option value="last_7_days">Last 7 Days</option>
-                        <option value="last_month">Last Month</option>
-                        <option value="this_year">This Year</option>
-                        <option value="custom">Custom Range</option>
-                    </select>
+        .filter-btn-group-wrapper {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+            max-width: 100%;
+        }
+        .filter-btn-group-wrapper::-webkit-scrollbar {
+            display: none;
+        }
+        .filter-btn-group {
+            display: inline-flex;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid #4876FF;
+            flex-shrink: 0;
+            white-space: nowrap;
+        }
+        .filter-btn {
+            background: transparent;
+            color: #4876FF;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 5px 12px;
+            border: none;
+            border-right: 1px solid #4876FF;
+            cursor: pointer;
+            transition: all 0.2s;
+            user-select: none;
+        }
+        @media (max-width: 640px) {
+            .filter-btn {
+                padding: 5px 9px;
+                font-size: 11px;
+            }
+        }
+        .filter-btn:last-child {
+            border-right: none;
+        }
+        .filter-btn.active, .filter-btn:hover {
+            background: #4876FF;
+            color: #ffffff;
+        }
+
+        .gpt-dashboard-card.grid-6 {
+            display: grid;
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+            gap: 12px;
+        }
+        @media (max-width: 1400px) {
+            .gpt-dashboard-card.grid-6 {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 12px;
+            }
+        }
+        @media (max-width: 768px) {
+            .gpt-dashboard-card.grid-6 {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 10px;
+            }
+        }
+        @media (max-width: 380px) {
+            .gpt-dashboard-card.grid-6 {
+                grid-template-columns: repeat(1, minmax(0, 1fr));
+                gap: 8px;
+            }
+        }
+
+        .couter-box {
+            border-radius: 12px;
+            background: #ffffff;
+            box-shadow: 0px 4px 18px 0px rgba(195, 208, 228, 0.28);
+            border: 1px solid #f1f5f9;
+            padding: 14px 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: transform 0.2s, box-shadow 0.2s;
+            min-width: 0;
+        }
+        @media (max-width: 768px) {
+            .couter-box {
+                padding: 10px 12px;
+                gap: 10px;
+                border-radius: 10px;
+            }
+        }
+        .dark .couter-box {
+            background: #111827;
+            border-color: #1f2937;
+            box-shadow: none;
+        }
+        .couter-box:hover {
+            transform: translateY(-2px);
+            box-shadow: 0px 8px 24px 0px rgba(195, 208, 228, 0.4);
+        }
+
+        .couter-box .icons {
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        @media (max-width: 768px) {
+            .couter-box .icons {
+                width: 36px;
+                height: 36px;
+                border-radius: 8px;
+            }
+            .couter-box .icons img {
+                width: 20px !important;
+                height: 20px !important;
+            }
+        }
+        .couter-box .icons img {
+            width: 24px;
+            height: 24px;
+            object-fit: contain;
+        }
+
+        .couter-box .content-side {
+            min-width: 0;
+            flex: 1;
+            overflow: hidden;
+        }
+        .couter-box h5 {
+            color: #101828;
+            font-size: 18px;
+            line-height: 24px;
+            font-weight: 700;
+            margin: 0;
+            letter-spacing: -0.3px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        @media (max-width: 768px) {
+            .couter-box h5 {
+                font-size: 15px;
+                line-height: 20px;
+            }
+        }
+        .dark .couter-box h5 {
+            color: #f9fafb;
+        }
+        .couter-box p {
+            color: #64748b;
+            font-size: 12px;
+            font-weight: 500;
+            line-height: 16px;
+            margin: 2px 0 0 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        @media (max-width: 768px) {
+            .couter-box p {
+                font-size: 11px;
+                margin-top: 1px;
+            }
+        }
+        .dark .couter-box p {
+            color: #94a3b8;
+        }
+        .couter-box .sub-label {
+            font-size: 10px;
+            color: #94a3b8;
+            margin-top: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .new-card {
+            background: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0px 4px 20px 0px rgba(195, 208, 228, 0.25);
+            border: 1px solid #f1f5f9;
+            overflow: hidden;
+        }
+        .dark .new-card {
+            background: #111827;
+            border-color: #1f2937;
+            box-shadow: none;
+        }
+        .new-card .card-header {
+            padding: 12px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        @media (max-width: 640px) {
+            .new-card .card-header {
+                padding: 10px 14px;
+            }
+        }
+        .dark .new-card .card-header {
+            border-color: #1f2937;
+        }
+        .subscription-header {
+            background-color: #f0f4ff;
+        }
+        .dark .subscription-header {
+            background-color: #1e293b;
+        }
+        .overview-header {
+            background-color: #ecfdf5;
+        }
+        .dark .overview-header {
+            background-color: #064e3b;
+        }
+        .users-header {
+            background-color: #faf5ff;
+        }
+        .dark .users-header {
+            background-color: #3b0764;
+        }
+    </style>
+
+    <div class="space-y-4 sm:space-y-5 w-full min-w-0">
+
+        {{-- 1. Softcents Filter Bar --}}
+        <div class="dashboard-filter-bar">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 dark:border-gray-800 pb-3">
+                <div class="flex items-center gap-2.5 flex-wrap">
+                    <span class="p-2 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex-shrink-0">
+                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                        </svg>
+                    </span>
+                    <div>
+                        <h3 class="text-sm sm:text-base font-bold text-gray-900 dark:text-gray-100 leading-tight">
+                            Voice SMS Financial Profit &amp; Loss Statement
+                        </h3>
+                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                            ব্যবহারকৃত ভয়েস এসএমএস (Used Calls) থেকে সুপারঅ্যাডমিন ও রিসেলার রেভিনিউ হিসাব
+                        </p>
+                    </div>
                 </div>
 
-                {{-- From Date --}}
-                <div>
-                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">From Date</label>
-                    <input type="date" wire:model.live="from_date" class="w-full text-xs sm:text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white py-2 px-3 shadow-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800">
+                        <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                        {{ $this->filter_label }}
+                    </span>
+
+                    <button wire:click="exportCsv" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition-all shadow-2xs">
+                        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                        <span>Export CSV</span>
+                    </button>
+                </div>
+            </div>
+
+            {{-- Filter Presets & Inputs --}}
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pt-3">
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-wrap">
+                    <div class="filter-btn-group-wrapper">
+                        <div class="filter-btn-group shadow-2xs">
+                            <button type="button" wire:click="setFilter('today')" class="filter-btn {{ $date_range === 'today' ? 'active' : '' }}">Today</button>
+                            <button type="button" wire:click="setFilter('yesterday')" class="filter-btn {{ $date_range === 'yesterday' ? 'active' : '' }}">Yesterday</button>
+                            <button type="button" wire:click="setFilter('last_7_days')" class="filter-btn {{ $date_range === 'last_7_days' ? 'active' : '' }}">7 Days</button>
+                            <button type="button" wire:click="setFilter('this_month')" class="filter-btn {{ $date_range === 'this_month' ? 'active' : '' }}">This Month</button>
+                            <button type="button" wire:click="setFilter('last_month')" class="filter-btn {{ $date_range === 'last_month' ? 'active' : '' }}">Last Month</button>
+                            <button type="button" wire:click="setFilter('all_time')" class="filter-btn {{ $date_range === 'all_time' ? 'active' : '' }}">All Time</button>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 w-full sm:w-auto">
+                        <input type="date" wire:model.live="from_date" class="flex-1 sm:flex-initial px-2 py-1 text-xs rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-1 focus:ring-blue-500" style="height: 30px; min-width: 110px;">
+                        <span class="text-gray-400 text-xs font-bold">-</span>
+                        <input type="date" wire:model.live="to_date" class="flex-1 sm:flex-initial px-2 py-1 text-xs rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-1 focus:ring-blue-500" style="height: 30px; min-width: 110px;">
+                        <button type="button" wire:click="applyCustomDate" class="px-2.5 py-1 text-xs rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold transition-all shadow-2xs flex items-center justify-center flex-shrink-0" style="height: 30px;" title="Apply Date Range">
+                            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                        </button>
+                    </div>
                 </div>
 
-                {{-- To Date --}}
-                <div>
-                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">To Date</label>
-                    <input type="date" wire:model.live="to_date" class="w-full text-xs sm:text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white py-2 px-3 shadow-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500">
-                </div>
-
-                {{-- Customer Filter --}}
-                <div>
-                    <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">Customer</label>
-                    <select wire:model.live="user_id" class="w-full text-xs sm:text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white py-2 px-3 shadow-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500">
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 w-full lg:w-auto">
+                    <select wire:model.live="user_id" class="text-xs rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-200 py-1 px-2 focus:ring-1 focus:ring-blue-500" style="height: 30px;">
                         <option value="">All Customers</option>
                         @foreach($usersList as $u)
                             <option value="{{ $u->id }}">{{ $u->name }} ({{ $u->email }})</option>
                         @endforeach
                     </select>
-                </div>
 
-                {{-- Reset Button --}}
-                <div class="flex items-center gap-2">
                     <button 
                         wire:click="resetFilters" 
                         type="button" 
-                        class="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg border border-gray-300 dark:border-gray-600 bg-gray-50 hover:bg-gray-100 dark:bg-gray-800 dark:hover:bg-gray-750 text-gray-700 dark:text-gray-200 text-xs sm:text-sm font-semibold shadow-sm transition">
-                        <svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                        class="inline-flex items-center justify-center gap-1.5 py-1 px-3 rounded-lg border border-gray-300 dark:border-gray-600 bg-gray-50 hover:bg-gray-100 dark:bg-gray-800 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 text-xs font-semibold shadow-2xs transition" style="height: 30px;">
+                        <svg class="w-3.5 h-3.5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
                         <span>Reset Filters</span>
                     </button>
                 </div>
             </div>
         </div>
 
-        {{-- 6 Key Metric Cards --}}
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {{-- Card 1: Period Revenue --}}
-            <div class="bg-white dark:bg-gray-900 rounded-xl p-5 border border-gray-200 dark:border-white/10 shadow-sm flex flex-col justify-between">
-                <div>
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Period Revenue</span>
-                        <div class="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                        </div>
-                    </div>
-                    <div class="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white mt-2 font-mono">
-                        {{ number_format($summary['total_sales'], 2) }} <span class="text-xs font-semibold text-gray-500 dark:text-gray-400">BDT</span>
-                    </div>
+        {{-- 2. Softcents 6-Counter Metric Boxes (Grid-6) --}}
+        <div class="gpt-dashboard-card grid-6">
+            {{-- Box 1: Period Revenue --}}
+            <div class="couter-box">
+                <div class="icons" style="background-color: #e1dfff;">
+                    <img src="/assets/img/icon/credit.svg" alt="Revenue">
                 </div>
-                <div class="mt-3 pt-2.5 border-t border-gray-100 dark:border-white/5 flex items-center justify-between text-xs">
-                    <span class="text-gray-500 dark:text-gray-400">Total Calls</span>
-                    <span class="font-bold text-emerald-600 dark:text-emerald-400">{{ number_format($summary['completed_calls']) }} completed</span>
+                <div class="content-side">
+                    <h5>৳{{ number_format($summary['total_sales'], 2) }}</h5>
+                    <p>Period Revenue</p>
+                    <div class="sub-label">{{ number_format($summary['completed_calls']) }} calls completed</div>
                 </div>
             </div>
 
-            {{-- Card 2: Period Gateway Cost --}}
-            <div class="bg-white dark:bg-gray-900 rounded-xl p-5 border border-gray-200 dark:border-white/10 shadow-sm flex flex-col justify-between">
-                <div>
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Period Vendor Cost</span>
-                        <div class="w-8 h-8 rounded-lg bg-rose-50 dark:bg-rose-950/50 flex items-center justify-center text-rose-500 dark:text-rose-400">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6"/></svg>
-                        </div>
-                    </div>
-                    <div class="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white mt-2 font-mono">
-                        {{ number_format($summary['total_purchase_cost'], 2) }} <span class="text-xs font-semibold text-gray-500 dark:text-gray-400">BDT</span>
-                    </div>
+            {{-- Box 2: Period Vendor Cost --}}
+            <div class="couter-box">
+                <div class="icons" style="background-color: #ffe9de;">
+                    <img src="/assets/img/icon/banner.svg" alt="Cost">
                 </div>
-                <div class="mt-3 pt-2.5 border-t border-gray-100 dark:border-white/5 flex items-center justify-between text-xs">
-                    <span class="text-gray-500 dark:text-gray-400">Gateway Cost</span>
-                    <span class="font-bold text-rose-500 dark:text-rose-400">{{ $summary['total_pulses'] }} pulses billed</span>
+                <div class="content-side">
+                    <h5>৳{{ number_format($summary['total_purchase_cost'], 2) }}</h5>
+                    <p>Gateway Vendor Cost</p>
+                    <div class="sub-label">{{ $summary['total_pulses'] }} pulses billed</div>
                 </div>
             </div>
 
-            {{-- Card 3: Period Profit --}}
-            <div class="bg-white dark:bg-gray-900 rounded-xl p-5 border border-gray-200 dark:border-white/10 shadow-sm flex flex-col justify-between">
-                <div>
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Period Net Profit</span>
-                        <div class="w-8 h-8 rounded-lg {{ $summary['is_profit'] ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400' : 'bg-rose-50 dark:bg-rose-950/50 text-rose-500 dark:text-rose-400' }} flex items-center justify-center">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
-                        </div>
-                    </div>
-                    <div class="text-2xl sm:text-3xl font-extrabold {{ $summary['is_profit'] ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }} mt-2 font-mono">
-                        {{ $summary['is_profit'] ? '+' : '' }}{{ number_format($summary['net_profit'], 2) }} <span class="text-xs font-semibold text-gray-500 dark:text-gray-400">BDT</span>
-                    </div>
+            {{-- Box 3: Period Profit --}}
+            <div class="couter-box">
+                <div class="icons" style="background-color: #cbffeb;">
+                    <img src="/assets/img/icon/subscription.svg" alt="Profit">
                 </div>
-                <div class="mt-3 pt-2.5 border-t border-gray-100 dark:border-white/5 flex items-center justify-between text-xs">
-                    <span class="text-gray-500 dark:text-gray-400">Profit Margin</span>
-                    <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold {{ $summary['is_profit'] ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300' : 'bg-rose-100 text-rose-800 dark:bg-rose-900/60 dark:text-rose-300' }}">
-                        {{ $summary['profit_margin'] }}%
-                    </span>
+                <div class="content-side">
+                    <h5 class="{{ $summary['is_profit'] ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600' }}">{{ $summary['is_profit'] ? '+' : '' }}৳{{ number_format($summary['net_profit'], 2) }}</h5>
+                    <p class="font-bold {{ $summary['is_profit'] ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600' }}">Period Net Profit</p>
+                    <div class="sub-label">Margin: {{ $summary['profit_margin'] }}%</div>
                 </div>
             </div>
 
-            {{-- Card 4: All-Time Revenue --}}
-            <div class="bg-white dark:bg-gray-900 rounded-xl p-5 border border-gray-200 dark:border-white/10 shadow-sm flex flex-col justify-between">
-                <div>
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Total Lifetime Revenue</span>
-                        <div class="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/50 flex items-center justify-center text-blue-600 dark:text-blue-400">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
-                        </div>
-                    </div>
-                    <div class="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white mt-2 font-mono">
-                        {{ number_format($allTimeSummary['total_revenue'], 2) }} <span class="text-xs font-semibold text-gray-500 dark:text-gray-400">BDT</span>
-                    </div>
+            {{-- Box 4: All-Time Revenue --}}
+            <div class="couter-box">
+                <div class="icons" style="background-color: #edd9ff;">
+                    <img src="/assets/img/icon/crown-king.svg" alt="All Time Revenue">
                 </div>
-                <div class="mt-3 pt-2.5 border-t border-gray-100 dark:border-white/5 flex items-center justify-between text-xs">
-                    <span class="text-gray-500 dark:text-gray-400">Scope</span>
-                    <span class="font-bold text-blue-600 dark:text-blue-400">All-time billing</span>
+                <div class="content-side">
+                    <h5>৳{{ number_format($allTimeSummary['total_revenue'], 2) }}</h5>
+                    <p>All-Time Revenue</p>
+                    <div class="sub-label">Lifetime billing</div>
                 </div>
             </div>
 
-            {{-- Card 5: All-Time Vendor Cost --}}
-            <div class="bg-white dark:bg-gray-900 rounded-xl p-5 border border-gray-200 dark:border-white/10 shadow-sm flex flex-col justify-between">
-                <div>
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Total Lifetime Cost</span>
-                        <div class="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-950/50 flex items-center justify-center text-amber-600 dark:text-amber-400">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                        </div>
-                    </div>
-                    <div class="text-2xl sm:text-3xl font-extrabold text-gray-900 dark:text-white mt-2 font-mono">
-                        {{ number_format($allTimeSummary['total_cost'], 2) }} <span class="text-xs font-semibold text-gray-500 dark:text-gray-400">BDT</span>
-                    </div>
+            {{-- Box 5: All-Time Vendor Cost --}}
+            <div class="couter-box">
+                <div class="icons" style="background-color: #ddecff;">
+                    <img src="/assets/img/icon/support-faq.svg" alt="All Time Cost">
                 </div>
-                <div class="mt-3 pt-2.5 border-t border-gray-100 dark:border-white/5 flex items-center justify-between text-xs">
-                    <span class="text-gray-500 dark:text-gray-400">Scope</span>
-                    <span class="font-bold text-amber-600 dark:text-amber-400">All-time gateway</span>
+                <div class="content-side">
+                    <h5>৳{{ number_format($allTimeSummary['total_cost'], 2) }}</h5>
+                    <p>All-Time Vendor Cost</p>
+                    <div class="sub-label">Lifetime gateway fee</div>
                 </div>
             </div>
 
-            {{-- Card 6: All-Time Net Profit --}}
-            <div class="bg-white dark:bg-gray-900 rounded-xl p-5 border border-gray-200 dark:border-white/10 shadow-sm flex flex-col justify-between">
-                <div>
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Total Lifetime Profit</span>
-                        <div class="w-8 h-8 rounded-lg {{ $allTimeSummary['is_profit'] ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400' : 'bg-rose-50 dark:bg-rose-950/50 text-rose-500 dark:text-rose-400' }} flex items-center justify-center">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg>
-                        </div>
-                    </div>
-                    <div class="text-2xl sm:text-3xl font-extrabold {{ $allTimeSummary['is_profit'] ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }} mt-2 font-mono">
-                        {{ $allTimeSummary['is_profit'] ? '+' : '' }}{{ number_format($allTimeSummary['total_profit'], 2) }} <span class="text-xs font-semibold text-gray-500 dark:text-gray-400">BDT</span>
-                    </div>
+            {{-- Box 6: All-Time Net Profit --}}
+            <div class="couter-box">
+                <div class="icons" style="background-color: #fde7fc;">
+                    <img src="/assets/img/icon/suggestions.svg" alt="All Time Profit">
                 </div>
-                <div class="mt-3 pt-2.5 border-t border-gray-100 dark:border-white/5 flex items-center justify-between text-xs">
-                    <span class="text-gray-500 dark:text-gray-400">Lifetime Margin</span>
-                    <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold {{ $allTimeSummary['is_profit'] ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-300' : 'bg-rose-100 text-rose-800 dark:bg-rose-900/60 dark:text-rose-300' }}">
-                        {{ $allTimeSummary['margin'] }}%
-                    </span>
+                <div class="content-side">
+                    <h5 class="text-emerald-600 dark:text-emerald-400">+৳{{ number_format($allTimeSummary['total_profit'], 2) }}</h5>
+                    <p class="font-bold text-emerald-600 dark:text-emerald-400">All-Time Net Profit</p>
+                    <div class="sub-label">Margin: {{ $allTimeSummary['margin'] }}%</div>
                 </div>
             </div>
         </div>

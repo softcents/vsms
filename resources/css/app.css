@@ -256,3 +256,78 @@
     display: inline-flex !important;
     font-weight: 600 !important;
 }
+
+/* Brand Logo Sizing & Scaling */
+img.fi-logo {
+    object-fit: contain !important;
+    max-width: 280px !important;
+}
+
+/* ==========================================================================
+   Clean White / Light Theme for Auth & Login Pages
+   ========================================================================== */
+body.fi-body,
+.fi-simple-layout {
+    background-color: #f1f5f9 !important;
+}
+
+.fi-simple-main {
+    background-color: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 8px 10px -6px rgba(15, 23, 42, 0.04) !important;
+    border-radius: 1rem !important;
+}
+
+.fi-simple-header-heading {
+    color: #0f172a !important;
+    font-weight: 800 !important;
+}
+
+.fi-simple-header-subheading {
+    color: #475569 !important;
+}
+
+html.dark,
+html.dark body,
+html.dark .fi-simple-layout {
+    background-color: #f1f5f9 !important;
+    color: #0f172a !important;
+}
+
+html.dark .fi-simple-main {
+    background-color: #ffffff !important;
+    border-color: #e2e8f0 !important;
+}
+
+html.dark .fi-simple-header-heading {
+    color: #0f172a !important;
+}
+
+html.dark .fi-simple-header-subheading {
+    color: #475569 !important;
+}
+
+/* ==========================================================================
+   Responsive Scrollbars & Touch Precision
+   ========================================================================== */
+.overflow-x-auto {
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 transparent;
+    -webkit-overflow-scrolling: touch;
+}
+.dark .overflow-x-auto {
+    scrollbar-color: #374151 transparent;
+}
+.overflow-x-auto::-webkit-scrollbar {
+    height: 5px;
+}
+.overflow-x-auto::-webkit-scrollbar-track {
+    background: transparent;
+}
+.overflow-x-auto::-webkit-scrollbar-thumb {
+    background-color: #cbd5e1;
+    border-radius: 9999px;
+}
+.dark .overflow-x-auto::-webkit-scrollbar-thumb {
+    background-color: #374151;
+}

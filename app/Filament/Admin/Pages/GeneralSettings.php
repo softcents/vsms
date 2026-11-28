@@ -22,6 +22,11 @@ use UnitEnum;
 
 final class GeneralSettings extends Page
 {
+    /**
+     * @var array<string, mixed> | null
+     */
+    public ?array $data = [];
+
     protected static string|BackedEnum|null $navigationIcon = Tabler::Photo;
 
     protected static string|UnitEnum|null $navigationGroup = AdminNavigationGroup::Settings;
@@ -36,11 +41,6 @@ final class GeneralSettings extends Page
 
     protected string $view = 'filament-panels::pages.page';
 
-    /**
-     * @var array<string, mixed> | null
-     */
-    public ?array $data = [];
-
     public function mount(): void
     {
         $publicBrandingDir = storage_path('app/public/branding');
@@ -49,22 +49,22 @@ final class GeneralSettings extends Page
         }
 
         // Ensure current logos exist in branding folder for preview
-        if (! file_exists($publicBrandingDir . '/logo.png') && file_exists(public_path('logo.png'))) {
-            @copy(public_path('logo.png'), $publicBrandingDir . '/logo.png');
+        if (! file_exists($publicBrandingDir.'/logo.png') && file_exists(public_path('logo.png'))) {
+            @copy(public_path('logo.png'), $publicBrandingDir.'/logo.png');
         }
 
-        if (! file_exists($publicBrandingDir . '/logo-white.png') && file_exists(public_path('logo-white.png'))) {
-            @copy(public_path('logo-white.png'), $publicBrandingDir . '/logo-white.png');
+        if (! file_exists($publicBrandingDir.'/logo-white.png') && file_exists(public_path('logo-white.png'))) {
+            @copy(public_path('logo-white.png'), $publicBrandingDir.'/logo-white.png');
         }
 
-        if (! file_exists($publicBrandingDir . '/favicon.png') && file_exists(public_path('favicon.png'))) {
-            @copy(public_path('favicon.png'), $publicBrandingDir . '/favicon.png');
+        if (! file_exists($publicBrandingDir.'/favicon.png') && file_exists(public_path('favicon.png'))) {
+            @copy(public_path('favicon.png'), $publicBrandingDir.'/favicon.png');
         }
 
         $this->form->fill([
-            'logo' => file_exists($publicBrandingDir . '/logo.png') ? 'branding/logo.png' : null,
-            'logo_white' => file_exists($publicBrandingDir . '/logo-white.png') ? 'branding/logo-white.png' : null,
-            'favicon' => file_exists($publicBrandingDir . '/favicon.png') ? 'branding/favicon.png' : null,
+            'logo' => file_exists($publicBrandingDir.'/logo.png') ? 'branding/logo.png' : null,
+            'logo_white' => file_exists($publicBrandingDir.'/logo-white.png') ? 'branding/logo-white.png' : null,
+            'favicon' => file_exists($publicBrandingDir.'/favicon.png') ? 'branding/favicon.png' : null,
             'app_name' => cache('system_app_name', config('app.name', 'Voice Call')),
         ]);
     }
@@ -149,17 +149,6 @@ final class GeneralSettings extends Page
             ]);
     }
 
-    protected function getFormActions(): array
-    {
-        return [
-            Action::make('save')
-                ->label('Save Logo & Branding')
-                ->submit('save')
-                ->color('primary')
-                ->icon(Tabler::DeviceFloppy),
-        ];
-    }
-
     public function save(): void
     {
         $state = $this->form->getState();
@@ -177,8 +166,8 @@ final class GeneralSettings extends Page
                     @copy(public_path('logo.png'), public_path('logo.png.bak'));
                 }
                 @copy($uploadedPath, public_path('logo.png'));
-                if (realpath($uploadedPath) !== realpath($publicBrandingDir . '/logo.png')) {
-                    @copy($uploadedPath, $publicBrandingDir . '/logo.png');
+                if (realpath($uploadedPath) !== realpath($publicBrandingDir.'/logo.png')) {
+                    @copy($uploadedPath, $publicBrandingDir.'/logo.png');
                 }
                 @chmod(public_path('logo.png'), 0664);
             }
@@ -192,8 +181,8 @@ final class GeneralSettings extends Page
                     @copy(public_path('logo-white.png'), public_path('logo-white.png.bak'));
                 }
                 @copy($uploadedPath, public_path('logo-white.png'));
-                if (realpath($uploadedPath) !== realpath($publicBrandingDir . '/logo-white.png')) {
-                    @copy($uploadedPath, $publicBrandingDir . '/logo-white.png');
+                if (realpath($uploadedPath) !== realpath($publicBrandingDir.'/logo-white.png')) {
+                    @copy($uploadedPath, $publicBrandingDir.'/logo-white.png');
                 }
                 @chmod(public_path('logo-white.png'), 0664);
             }
@@ -204,8 +193,8 @@ final class GeneralSettings extends Page
             $uploadedPath = Storage::disk('public')->path($state['favicon']);
             if (file_exists($uploadedPath)) {
                 @copy($uploadedPath, public_path('favicon.png'));
-                if (realpath($uploadedPath) !== realpath($publicBrandingDir . '/favicon.png')) {
-                    @copy($uploadedPath, $publicBrandingDir . '/favicon.png');
+                if (realpath($uploadedPath) !== realpath($publicBrandingDir.'/favicon.png')) {
+                    @copy($uploadedPath, $publicBrandingDir.'/favicon.png');
                 }
                 @chmod(public_path('favicon.png'), 0664);
             }
@@ -213,7 +202,7 @@ final class GeneralSettings extends Page
 
         // 4. Handle App Name
         if (isset($state['app_name'])) {
-            cache()->forever('system_app_name', trim((string) $state['app_name']));
+            cache()->forever('system_app_name', mb_trim((string) $state['app_name']));
         }
 
         // Touch files to update mtime for cache-busting
@@ -232,5 +221,16 @@ final class GeneralSettings extends Page
             ->body('New logo and branding have been saved and applied across the entire system.')
             ->success()
             ->send();
+    }
+
+    protected function getFormActions(): array
+    {
+        return [
+            Action::make('save')
+                ->label('Save Logo & Branding')
+                ->submit('save')
+                ->color('primary')
+                ->icon(Tabler::DeviceFloppy),
+        ];
     }
 }

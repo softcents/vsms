@@ -33,23 +33,12 @@ final class Gateway extends Model
         return $this->belongsTo(User::class);
     }
 
-    protected static function booted(): void
-    {
-        static::saved(function (self $gateway) {
-            $gateway->syncToFreeSwitch();
-        });
-
-        static::deleted(function (self $gateway) {
-            $gateway->removeFromFreeSwitch();
-        });
-    }
-
     /**
      * Check live gateway status from FreeSWITCH
      */
     public function checkOnlineStatus(bool $force = false): array
     {
-        if (!$this->enabled) {
+        if (! $this->enabled) {
             $this->updateQuietly([
                 'is_online' => false,
                 'last_status' => 'DISABLED',
@@ -77,27 +66,34 @@ final class Gateway extends Model
                 $xmlStr = Process::run("docker exec voice-pro-freeswitch fs_cli -x 'sofia xmlstatus gateway {$escapedName}'")->output();
             }
 
-            if (empty(trim($xmlStr)) || str_contains($xmlStr, 'Invalid Gateway') || str_contains($xmlStr, 'not found')) {
+            if (empty(mb_trim($xmlStr)) || str_contains($xmlStr, 'Invalid Gateway') || str_contains($xmlStr, 'not found')) {
                 $this->updateQuietly([
                     'is_online' => false,
                     'last_status' => 'NOT_FOUND',
                     'last_checked_at' => now(),
                 ]);
 
+                Caller::whereRaw('LOWER(trunk_name) = ?', [mb_strtolower((string) $this->name)])
+                    ->orWhere('caller_number', (string) $this->from_user)
+                    ->update([
+                        'is_online' => false,
+                        'last_synced_at' => now(),
+                    ]);
+
                 return ['is_online' => false, 'status' => 'DOWN', 'state' => 'NOT_FOUND', 'ping' => '0ms'];
             }
 
-            $xml = @simplexml_load_string(trim($xmlStr));
-            if (!$xml) {
+            $xml = @simplexml_load_string(mb_trim($xmlStr));
+            if (! $xml) {
                 return ['is_online' => false, 'status' => 'ERROR', 'state' => 'XML_PARSE_ERROR', 'ping' => '0ms'];
             }
 
-            $status = strtoupper(trim((string) $xml->status));
-            $state = strtoupper(trim((string) $xml->state));
+            $status = mb_strtoupper(mb_trim((string) $xml->status));
+            $state = mb_strtoupper(mb_trim((string) $xml->state));
             $ping = (string) $xml->pingtime;
 
             // Check online state based on trunk type:
-            $shouldRegister = $this->register ?? (!empty($this->username) && !empty($this->password));
+            $shouldRegister = $this->register ?? (! empty($this->username) && ! empty($this->password));
             if ($shouldRegister) {
                 // Registration trunk: online only when authenticated and registered
                 $isOnline = ($status === 'UP') && ($state === 'REGED');
@@ -118,6 +114,13 @@ final class Gateway extends Model
                 'ping_time' => $displayPing,
                 'last_checked_at' => now(),
             ]);
+
+            Caller::whereRaw('LOWER(trunk_name) = ?', [mb_strtolower((string) $this->name)])
+                ->orWhere('caller_number', (string) $this->from_user)
+                ->update([
+                    'is_online' => $isOnline,
+                    'last_synced_at' => now(),
+                ]);
 
             return [
                 'is_online' => $isOnline,
@@ -147,7 +150,7 @@ final class Gateway extends Model
         $rawStatus = '';
         if ($server) {
             $eslStatus = $server->executeEslCommand("api sofia status gateway {$name}");
-            $rawStatus = trim($eslStatus['output'] ?? '');
+            $rawStatus = mb_trim($eslStatus['output'] ?? '');
         }
 
         // 2. Fetch logs from FreeSWITCH
@@ -155,7 +158,7 @@ final class Gateway extends Model
         try {
             $escapedName = escapeshellcmd($name);
             $logOutput = Process::run("docker exec voice-pro-freeswitch grep -i '{$escapedName}' /var/log/freeswitch/freeswitch.log | tail -n 35")->output();
-            $rawLogs = trim($logOutput);
+            $rawLogs = mb_trim($logOutput);
         } catch (Throwable) {
             // fallback
         }
@@ -164,7 +167,7 @@ final class Gateway extends Model
         $reason = 'Gateway is operational and healthy.';
         $color = 'success';
 
-        if (!$this->enabled) {
+        if (! $this->enabled) {
             $reason = 'Gateway is currently DISABLED in settings.';
             $color = 'gray';
         } elseif (str_contains($rawStatus, 'Invalid Gateway!') || (empty($rawStatus) && empty($rawLogs))) {
@@ -176,14 +179,14 @@ final class Gateway extends Model
             str_contains($rawLogs, '401 Unauthorized') ||
             str_contains($rawStatus, 'FAIL_WAIT')
         ) {
-            $reason = 'SIP Error 403 / 401 (Authentication Failed / Forbidden): The carrier switch rejected registration credentials. Verify your SIP Username, Password, and Realm, or check if this server IP (' . (request()->server('SERVER_ADDR') ?? '138.252.124.48') . ') is whitelisted by your provider.';
+            $reason = 'SIP Error 403 / 401 (Authentication Failed / Forbidden): The carrier switch rejected registration credentials. Verify your SIP Username, Password, and Realm, or check if this server IP ('.(request()->server('SERVER_ADDR') ?? '138.252.124.48').') is whitelisted by your provider.';
             $color = 'danger';
         } elseif (
             str_contains($rawLogs, 'code 503') ||
             str_contains($rawLogs, '503 Service Unavailable') ||
-            (str_contains($rawStatus, 'DOWN') && !$this->register)
+            (str_contains($rawStatus, 'DOWN') && ! $this->register)
         ) {
-            $reason = 'SIP Error 503 (Service Unavailable / Unreachable): The carrier proxy IP [' . $this->proxy . ':' . $this->port . '] is unreachable or refused SIP OPTIONS ping. Check if carrier IP is up and port ' . $this->port . ' is open.';
+            $reason = 'SIP Error 503 (Service Unavailable / Unreachable): The carrier proxy IP ['.$this->proxy.':'.$this->port.'] is unreachable or refused SIP OPTIONS ping. Check if carrier IP is up and port '.$this->port.' is open.';
             $color = 'danger';
         } elseif (
             str_contains($rawLogs, 'code 408') ||
@@ -213,8 +216,9 @@ final class Gateway extends Model
      */
     public function syncToFreeSwitch(): void
     {
-        if (!$this->enabled) {
+        if (! $this->enabled) {
             $this->removeFromFreeSwitch();
+
             return;
         }
 
@@ -222,16 +226,15 @@ final class Gateway extends Model
             $name = escapeshellcmd($this->name);
             $proxyVal = escapeshellcmd($this->proxy);
             if ($this->port && $this->port !== 5060) {
-                $proxyVal .= ':' . $this->port;
+                $proxyVal .= ':'.$this->port;
             }
 
             $username = addslashes($this->username ?? '');
             $password = addslashes($this->password ?? '');
             $realm = addslashes($this->realm ?: $this->proxy);
             $fromDomain = addslashes($this->from_domain ?: $realm);
-            $shouldRegister = $this->register ?? (!empty($username) && !empty($password));
-            $isRegister = $shouldRegister ? "true" : "false";
-            $callerIdInFrom = $this->caller_id_in_from ? 'true' : 'false';
+            $shouldRegister = $this->register ?? (! empty($username) && ! empty($password));
+            $isRegister = $shouldRegister ? 'true' : 'false';
             $transport = escapeshellcmd($this->register_transport ?: 'udp');
             $expireSec = (int) ($this->expire_seconds ?: 3600);
             $retrySec = (int) ($this->retry_seconds ?: 30);
@@ -241,13 +244,13 @@ final class Gateway extends Model
             $xml .= "  <gateway name=\"{$name}\">\n";
             $xml .= "    <param name=\"proxy\" value=\"{$proxyVal}\"/>\n";
             $xml .= "    <param name=\"register\" value=\"{$isRegister}\"/>\n";
-            if (!empty($username)) {
+            if (! empty($username)) {
                 $xml .= "    <param name=\"username\" value=\"{$username}\"/>\n";
             }
-            if (!empty($password)) {
+            if (! empty($password)) {
                 $xml .= "    <param name=\"password\" value=\"{$password}\"/>\n";
             }
-            if (!empty($realm)) {
+            if (! empty($realm)) {
                 $xml .= "    <param name=\"realm\" value=\"{$realm}\"/>\n";
             }
 
@@ -259,21 +262,20 @@ final class Gateway extends Model
             } else {
                 // For IP-to-IP peering trunks: caller ID number is sent directly in from-user
                 $fromUser = addslashes($this->from_user ?: $this->username ?: '');
-                if (!empty($fromUser)) {
+                if (! empty($fromUser)) {
                     $xml .= "    <param name=\"from-user\" value=\"{$fromUser}\"/>\n";
                 }
             }
 
-            if (!empty($fromDomain)) {
+            if (! empty($fromDomain)) {
                 $xml .= "    <param name=\"from-domain\" value=\"{$fromDomain}\"/>\n";
             }
             $xml .= "    <param name=\"register-transport\" value=\"{$transport}\"/>\n";
             $xml .= "    <param name=\"expire-seconds\" value=\"{$expireSec}\"/>\n";
             $xml .= "    <param name=\"retry-seconds\" value=\"{$retrySec}\"/>\n";
-            if (!empty($this->ping) && (int) $this->ping > 0) {
+            if (! empty($this->ping) && (int) $this->ping > 0) {
                 $xml .= "    <param name=\"ping\" value=\"{$this->ping}\"/>\n";
             }
-            $xml .= "    <param name=\"caller-id-in-from\" value=\"{$callerIdInFrom}\"/>\n";
             $xml .= "    <param name=\"codec-prefs\" value=\"PCMA,PCMU\"/>\n";
             $xml .= "    <param name=\"disable-video\" value=\"true\"/>\n";
             $xml .= "  </gateway>\n";
@@ -281,11 +283,17 @@ final class Gateway extends Model
 
             $cmd = sprintf(
                 'docker exec voice-pro-freeswitch sh -c %s',
-                escapeshellarg("cat << 'EOF' > /etc/freeswitch/sip_profiles/external/{$name}.xml\n{$xml}\nEOF\nfs_cli -x 'sofia profile external killgw {$name}'\nfs_cli -x 'sofia profile external rescan'")
+                escapeshellarg("cat << 'EOF' > /etc/freeswitch/sip_profiles/external/{$name}.xml\n{$xml}\nEOF\nfs_cli -x 'sofia profile external killgw {$name}'\nfs_cli -x 'sofia profile external rescan'\nfs_cli -x 'sofia profile external register {$name}'")
             );
 
             Process::run($cmd);
-            $this->checkOnlineStatus(true);
+            for ($attempt = 0; $attempt < 3; $attempt++) {
+                sleep(1);
+                $res = $this->checkOnlineStatus(true);
+                if (! empty($res['is_online'])) {
+                    break;
+                }
+            }
         } catch (Throwable) {
             // Silently continue or log
         }
@@ -318,13 +326,24 @@ final class Gateway extends Model
             $name = escapeshellcmd($this->name);
             $output = Process::run("sudo docker exec voice-pro-freeswitch fs_cli -x 'sofia status gateway {$name}'")->output();
 
-            if (empty(trim($output))) {
+            if (empty(mb_trim($output))) {
                 return 'UNKNOWN';
             }
 
-            return trim($output);
+            return mb_trim($output);
         } catch (Throwable $e) {
-            return 'ERROR: ' . $e->getMessage();
+            return 'ERROR: '.$e->getMessage();
         }
+    }
+
+    protected static function booted(): void
+    {
+        self::saved(function (self $gateway) {
+            $gateway->syncToFreeSwitch();
+        });
+
+        self::deleted(function (self $gateway) {
+            $gateway->removeFromFreeSwitch();
+        });
     }
 }

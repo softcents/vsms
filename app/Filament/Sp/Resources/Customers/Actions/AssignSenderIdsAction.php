@@ -41,7 +41,7 @@ final class AssignSenderIdsAction
             })
             ->schema([
                 Toggle::make('assign_all')
-                    ->label(fn (): string => 'Assign ALL My Caller IDs (' . auth()->user()->callers()->where('callers.enabled', true)->count() . ' Caller IDs)')
+                    ->label(fn (): string => 'Assign ALL My Caller IDs ('.auth()->user()->callers()->where('callers.enabled', true)->count().' Caller IDs)')
                     ->helperText('Turn on to give all of your Caller IDs to this account in one click.')
                     ->live(),
                 Select::make('caller_ids')
@@ -90,7 +90,7 @@ final class AssignSenderIdsAction
 
                 Notification::make()
                     ->title('Caller IDs Assigned!')
-                    ->body(count($selectedIds) . " Caller ID(s) assigned to {$record->name} (@{$record->username}).")
+                    ->body(count($selectedIds)." Caller ID(s) assigned to {$record->name} (@{$record->username}).")
                     ->success()
                     ->send();
             });
@@ -107,7 +107,7 @@ final class AssignSenderIdsAction
             ->modalDescription('Assign your Caller IDs to all selected Customers / Sub-Resellers at once.')
             ->schema([
                 Toggle::make('assign_all')
-                    ->label(fn (): string => 'Assign ALL My Caller IDs (' . auth()->user()->callers()->where('callers.enabled', true)->count() . ' Caller IDs)')
+                    ->label(fn (): string => 'Assign ALL My Caller IDs ('.auth()->user()->callers()->where('callers.enabled', true)->count().' Caller IDs)')
                     ->default(true)
                     ->live(),
                 Select::make('caller_ids')
@@ -143,7 +143,7 @@ final class AssignSenderIdsAction
 
                 Notification::make()
                     ->title('Bulk Caller IDs Assigned!')
-                    ->body(count($selectedIds) . ' Caller ID(s) assigned to ' . $records->count() . ' account(s).')
+                    ->body(count($selectedIds).' Caller ID(s) assigned to '.$records->count().' account(s).')
                     ->success()
                     ->send();
             });

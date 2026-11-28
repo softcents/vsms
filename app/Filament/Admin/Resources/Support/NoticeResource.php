@@ -44,17 +44,19 @@ final class NoticeResource extends Resource
         return $schema
             ->components([
                 Section::make('Create Broadcast Notice')
-                    ->description('Broadcast notices to all users, all resellers, or specific groups.')
+                    ->description('Broadcast notices to all users, all resellers, or specific groups via in-app dashboard & email.')
                     ->schema([
                         TextInput::make('title')
                             ->label('Headline')
+                            ->placeholder('e.g. Scheduled Gateway Maintenance / Festival Promotion')
                             ->required()
                             ->maxLength(255),
                         Select::make('target_audience')
                             ->label('Target Audience')
                             ->options([
-                                'all' => 'All Users (Resellers & Direct Customers)',
+                                'all' => 'All Users (Resellers, Sub-Resellers & All Customers)',
                                 'resellers' => 'Only Resellers / Service Providers',
+                                'voice_users' => 'All Voice Call Users',
                                 'direct_customers' => 'Only Direct Customers',
                             ])
                             ->default('all')
@@ -65,14 +67,23 @@ final class NoticeResource extends Resource
                                 'info' => 'Info (Blue)',
                                 'warning' => 'Warning (Amber)',
                                 'success' => 'Success / Promo (Green)',
-                                'danger' => 'Critical (Red)',
+                                'danger' => 'Critical Alert (Red)',
                             ])
                             ->default('info')
                             ->required(),
                         Textarea::make('content')
-                            ->label('Content')
+                            ->label('Notice Content')
+                            ->placeholder('Enter full announcement details...')
                             ->rows(5)
                             ->required(),
+                        Toggle::make('send_email')
+                            ->label('Send Email Notification')
+                            ->helperText('Send this notice directly to each user’s registered email address.')
+                            ->default(true),
+                        Toggle::make('send_in_app')
+                            ->label('Send In-App Notification')
+                            ->helperText('Trigger instant notification bell & dashboard banner on user portal.')
+                            ->default(true),
                         Toggle::make('is_active')
                             ->label('Published')
                             ->default(true),
@@ -128,6 +139,21 @@ final class NoticeResource extends Resource
             ])
             ->recordActions([
                 ActionGroup::make([
+                    \Filament\Actions\Action::make('broadcast')
+                        ->label('Broadcast Now')
+                        ->icon(Tabler::Send)
+                        ->color('success')
+                        ->requiresConfirmation()
+                        ->modalHeading('Broadcast Notice to Users?')
+                        ->modalDescription('This will immediately send in-app bell notifications and emails to all target users.')
+                        ->action(function (Notice $record) {
+                            $count = $record->broadcastNotifications(true, true);
+                            \Filament\Notifications\Notification::make()
+                                ->title('Notice Broadcasted Successfully!')
+                                ->body("Delivered to {$count} target accounts via in-app alerts and email.")
+                                ->success()
+                                ->send();
+                        }),
                     EditAction::make(),
                     DeleteAction::make(),
                 ]),

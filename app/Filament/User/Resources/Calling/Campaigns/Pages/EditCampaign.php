@@ -16,6 +16,11 @@ final class EditCampaign extends EditRecord
 {
     protected static string $resource = CampaignResource::class;
 
+    public function getMaxContentWidth(): \Filament\Support\Enums\Width|string|null
+    {
+        return \Filament\Support\Enums\Width::Full;
+    }
+
     /* @var  $record Campaign */
     protected function handleRecordUpdate(Model $record, array $data): Model
     {

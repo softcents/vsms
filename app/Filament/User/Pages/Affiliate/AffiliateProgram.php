@@ -16,11 +16,23 @@ use Illuminate\Support\Facades\Auth;
 use LaraZeus\Tabler\Tabler;
 use Livewire\Attributes\Url;
 use Livewire\WithPagination;
+use Throwable;
 use UnitEnum;
 
 final class AffiliateProgram extends Page
 {
     use WithPagination;
+
+    #[Url]
+    public string $active_tab = 'referrals'; // referrals, commissions, payouts
+
+    public string $transfer_amount = '';
+
+    public string $cashout_amount = '';
+
+    public string $cashout_method = 'bkash'; // bkash, nagad, rocket, bank
+
+    public string $cashout_account = '';
 
     protected static string|BackedEnum|null $navigationIcon = Tabler::Gift;
 
@@ -35,17 +47,6 @@ final class AffiliateProgram extends Page
     protected static ?string $slug = 'affiliate';
 
     protected string $view = 'filament.user.pages.affiliate.affiliate-program';
-
-    #[Url]
-    public string $active_tab = 'referrals'; // referrals, commissions, payouts
-
-    public string $transfer_amount = '';
-
-    public string $cashout_amount = '';
-
-    public string $cashout_method = 'bkash'; // bkash, nagad, rocket, bank
-
-    public string $cashout_account = '';
 
     public function mount(): void
     {
@@ -62,11 +63,13 @@ final class AffiliateProgram extends Page
 
         if ($amount <= 0) {
             Notification::make()->title('Invalid Amount')->body('Please enter a valid amount greater than 0.')->danger()->send();
+
             return;
         }
 
         if ((float) $user->affiliate_balance < $amount) {
             Notification::make()->title('Insufficient Balance')->body('You do not have enough affiliate balance for this transfer.')->danger()->send();
+
             return;
         }
 
@@ -80,7 +83,7 @@ final class AffiliateProgram extends Page
                 ->body("৳{$amount} has been successfully transferred to your Voice/SMS account balance.")
                 ->success()
                 ->send();
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             Notification::make()->title('Transfer Failed')->body($e->getMessage())->danger()->send();
         }
     }
@@ -93,34 +96,37 @@ final class AffiliateProgram extends Page
         if ($amount < AffiliateService::MINIMUM_CASHOUT_AMOUNT) {
             Notification::make()
                 ->title('Minimum Amount Required')
-                ->body("Minimum withdrawal amount is ৳" . AffiliateService::MINIMUM_CASHOUT_AMOUNT)
+                ->body('Minimum withdrawal amount is ৳'.AffiliateService::MINIMUM_CASHOUT_AMOUNT)
                 ->danger()
                 ->send();
+
             return;
         }
 
         if ((float) $user->affiliate_balance < $amount) {
             Notification::make()->title('Insufficient Balance')->body('You do not have enough affiliate balance for this cashout.')->danger()->send();
+
             return;
         }
 
-        if (empty(trim($this->cashout_account))) {
+        if (empty(mb_trim($this->cashout_account))) {
             Notification::make()->title('Account Info Required')->body('Please provide your wallet number or bank account details.')->danger()->send();
+
             return;
         }
 
         try {
             $service = app(AffiliateService::class);
-            $service->requestCashout($user, $amount, $this->cashout_method, trim($this->cashout_account));
+            $service->requestCashout($user, $amount, $this->cashout_method, mb_trim($this->cashout_account));
 
             $this->cashout_amount = '';
             $this->cashout_account = '';
             Notification::make()
                 ->title('Payout Request Submitted!')
-                ->body("Your cashout request for ৳{$amount} via " . strtoupper($this->cashout_method) . " has been submitted for admin approval.")
+                ->body("Your cashout request for ৳{$amount} via ".mb_strtoupper($this->cashout_method).' has been submitted for admin approval.')
                 ->success()
                 ->send();
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             Notification::make()->title('Cashout Failed')->body($e->getMessage())->danger()->send();
         }
     }

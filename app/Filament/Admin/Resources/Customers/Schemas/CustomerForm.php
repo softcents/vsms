@@ -47,7 +47,7 @@ final class CustomerForm
                             ->required()
                             ->maxLength(100)
                             ->alphaDash()
-                            ->unique(ignoreRecord: true)
+                            ->unique(table: 'users', column: 'username', ignoreRecord: true, modifyRuleUsing: fn ($rule) => $rule->whereNull('deleted_at'))
                             ->disabled(fn (string $context): bool => $context === 'edit')
                             ->dehydrated(fn (string $context): bool => $context !== 'edit')
                             ->helperText(fn (string $context): string => $context === 'edit'
@@ -62,7 +62,9 @@ final class CustomerForm
                             ->label('Email')
                             ->prefixIcon(Tabler::Mail)
                             ->required()
-                            ->maxLength(255),
+                            ->email()
+                            ->maxLength(255)
+                            ->unique(table: 'users', column: 'email', ignoreRecord: true, modifyRuleUsing: fn ($rule) => $rule->whereNull('deleted_at')),
                         PhoneInput::make('phone')
                             ->label('Phone')
                             ->required()
@@ -96,6 +98,24 @@ final class CustomerForm
                                     ->preload()
                                     ->searchable()
                                     ->helperText('Assigning a Tariff Plan sets the client pulse rate automatically.'),
+                                Select::make('tariff_plan_id')
+                                    ->prefixIcon(Tabler::ReceiptTax)
+                                    ->label('Assign Tariff Plan')
+                                    ->relationship('tariffPlan', 'name', modifyQueryUsing: fn ($query) => $query->where('enabled', true))
+                                    ->getOptionLabelFromRecordUsing(fn ($record): string => "{$record->name} (৳{$record->selling_rate} / {$record->pulse_duration}s)")
+                                    ->preload()
+                                    ->searchable()
+                                    ->live()
+                                    ->afterStateUpdated(function ($state, callable $set) {
+                                        if ($state) {
+                                            $plan = \App\Models\TariffPlan::find($state);
+                                            if ($plan) {
+                                                $set('pulse_rate', $plan->selling_rate);
+                                                $set('pulse_duration', $plan->pulse_duration);
+                                            }
+                                        }
+                                    })
+                                    ->helperText('Select a Tariff Plan to auto-fill pulse rate and duration for this customer.'),
                                 Select::make('callers')
                                     ->prefixIcon(Tabler::IdBadge)
                                     ->label('Callers')
@@ -129,7 +149,7 @@ final class CustomerForm
                                     ->default(app(CallingSetting::class)->pulse_duration)
                                     ->required(),
                             ]),
-                                                Tab::make('KYC & Documents')
+                        Tab::make('KYC & Documents')
                             ->icon(Tabler::IdBadge)
                             ->schema([
                                 TextInput::make('nid_number')

@@ -42,7 +42,7 @@ final class AffiliateCommissionResource extends Resource
                     ->badge()
                     ->color('primary')
                     ->searchable(['username', 'name', 'id'])
-                    ->description(fn (AffiliateCommission $record) => ($record->affiliate?->name ?? '') . ' • #' . $record->affiliate_id)
+                    ->description(fn (AffiliateCommission $record) => ($record->affiliate?->name ?? '').' • #'.$record->affiliate_id)
                     ->weight('bold'),
                 TextColumn::make('referred.username')
                     ->label('Referred Client (User Name)')
@@ -50,7 +50,7 @@ final class AffiliateCommissionResource extends Resource
                     ->badge()
                     ->color('info')
                     ->searchable(['username', 'name', 'id'])
-                    ->description(fn (AffiliateCommission $record) => ($record->referred?->name ?? '') . ' • #' . $record->referred_id),
+                    ->description(fn (AffiliateCommission $record) => ($record->referred?->name ?? '').' • #'.$record->referred_id),
                 TextColumn::make('deposit.id')
                     ->label('Deposit #')
                     ->formatStateUsing(fn ($state) => $state ? "#DEP-{$state}" : '-')

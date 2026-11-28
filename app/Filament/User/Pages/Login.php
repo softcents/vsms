@@ -41,6 +41,26 @@ final class Login extends BaseLogin
 
     public function mount(): void
     {
+        if (Filament::auth()->check()) {
+            $user = Filament::auth()->user();
+            $panelId = Filament::getCurrentPanel()?->getId();
+            $targetUrl = match (true) {
+                $user?->isAdmin() => match ($panelId) {
+                    'sp' => url('/sp'),
+                    'ssp' => url('/ssp'),
+                    default => url('/superadmin'),
+                },
+                $user?->isSsp() => url('/ssp'),
+                $user?->isDirectSp() || $user?->isSp() => url('/sp'),
+                default => url('/dashboard'),
+            };
+
+            session()->forget('url.intended');
+            $this->redirect($targetUrl);
+
+            return;
+        }
+
         parent::mount();
 
         $routeReseller = request()->route('reseller') ?: $this->reseller ?: request()->query('sp');
@@ -80,20 +100,6 @@ final class Login extends BaseLogin
         }
     }
 
-    protected function resolveLoginPortalReseller(): ?User
-    {
-        $hostReseller = app(TenantDomainService::class)->resolveByHost(request()->getHost());
-        if ($hostReseller) {
-            return $hostReseller;
-        }
-
-        if (! empty($this->reseller)) {
-            return app(TenantDomainService::class)->resolveByCode($this->reseller);
-        }
-
-        return null;
-    }
-
     public function getTitle(): string
     {
         $panelId = Filament::getCurrentPanel()?->getId();
@@ -103,7 +109,7 @@ final class Login extends BaseLogin
             'sp' => 'Reseller (SP) Login',
             'ssp' => 'Sub-Reseller (SSP) Login',
             default => (app()->bound('tenant_reseller')
-                ? 'Login - ' . (app('tenant_reseller')->brand_name ?: app('tenant_reseller')->name)
+                ? 'Login - '.(app('tenant_reseller')->brand_name ?: app('tenant_reseller')->name)
                 : 'Customer Login'),
         };
     }
@@ -117,7 +123,7 @@ final class Login extends BaseLogin
             'sp' => 'Reseller (SP) Login',
             'ssp' => 'Sub-Reseller (SSP) Login',
             default => (app()->bound('tenant_reseller')
-                ? 'Sign in to ' . (app('tenant_reseller')->brand_name ?: app('tenant_reseller')->name)
+                ? 'Sign in to '.(app('tenant_reseller')->brand_name ?: app('tenant_reseller')->name)
                 : 'Customer Login'),
         };
     }
@@ -143,10 +149,8 @@ final class Login extends BaseLogin
         }
 
         $registerHtml = filament()->hasRegistration()
-            ? (__('filament-panels::auth/pages/login.actions.register.before') . ' ' . $this->registerAction->toHtml())
+            ? (__('filament-panels::auth/pages/login.actions.register.before').' '.$this->registerAction->toHtml())
             : '';
-
-        
 
         if (app()->bound('tenant_reseller')) {
             $reseller = app('tenant_reseller');
@@ -186,95 +190,54 @@ final class Login extends BaseLogin
             $this->throwFailureValidationException();
         }
 
+        // Authenticate via parent Filament logic
+        $response = parent::authenticate();
+        if (! $response) {
+            return null;
+        }
+
+        $authUser = Filament::auth()->user() ?: $user;
+
+        // If customer belongs to a reseller, bind tenant context for white-labeling
+        if (! empty($authUser->parent_id)) {
+            $userReseller = User::find($authUser->parent_id);
+            if ($userReseller && $userReseller->isSp()) {
+                session()->put('tenant_reseller_id', $userReseller->id);
+                cookie()->queue('sp_signup_code', (string) $userReseller->id, 60 * 24 * 30);
+            }
+        }
+
         $panelId = Filament::getCurrentPanel()?->getId();
 
-        // 1. Super Admin Panel Login (/admin/login)
-        if ($panelId === 'admin') {
-            if ($user->isDirectSp()) {
-                $this->rejectWithPortalRedirect('Reseller Portal', url('/sp/login'), 'Go to Reseller Login', 'Reseller (SP)');
-            }
-            if ($user->isSsp()) {
-                $this->rejectWithPortalRedirect('Sub-Reseller Portal', url('/ssp/login'), 'Go to Sub-Reseller Login', 'Sub-Reseller (SSP)');
-            }
-            if ($user->isUser()) {
-                $this->rejectWithPortalRedirect('Customer Portal', url('/login'), 'Go to Customer Login', 'Customer');
-            }
-        }
+        // Universal role-based destination:
+        // Admin -> Super Admin panel (or current panel if SP/SSP)
+        // SP -> Reseller panel (/sp)
+        // SSP -> Sub-Reseller panel (/ssp)
+        // Customer / User -> Customer dashboard (/dashboard)
+        $targetUrl = match (true) {
+            $authUser->isAdmin() => match ($panelId) {
+                'sp' => url('/sp'),
+                'ssp' => url('/ssp'),
+                default => url('/superadmin'),
+            },
+            $authUser->isSsp() => url('/ssp'),
+            $authUser->isDirectSp() || $authUser->isSp() => url('/sp'),
+            default => url('/dashboard'),
+        };
 
-        // 2. Reseller Panel Login (/sp/login)
-        if ($panelId === 'sp') {
-            if ($user->isSsp()) {
-                $this->rejectWithPortalRedirect('Sub-Reseller Portal', url('/ssp/login'), 'Go to Sub-Reseller Login', 'Sub-Reseller (SSP)');
-            }
-            if ($user->isUser()) {
-                $this->rejectWithPortalRedirect('Customer Portal', url('/login'), 'Go to Customer Login', 'Customer');
-            }
-        }
+        session()->forget('url.intended');
 
-        // 3. Sub-Reseller Panel Login (/ssp/login)
-        if ($panelId === 'ssp') {
-            if ($user->isDirectSp()) {
-                $this->rejectWithPortalRedirect('Reseller Portal', url('/sp/login'), 'Go to Reseller Login', 'Reseller (SP)');
+        $this->redirect($targetUrl);
+
+        return new class($targetUrl) implements LoginResponse
+        {
+            public function __construct(private string $url) {}
+
+            public function toResponse($request)
+            {
+                return redirect()->to($this->url);
             }
-            if ($user->isUser()) {
-                $this->rejectWithPortalRedirect('Customer Portal', url('/login'), 'Go to Customer Login', 'Customer');
-            }
-        }
-
-        // 4. Customer Panel Login (/login)
-        if ($panelId === 'user') {
-            if ($user->isAdmin()) {
-                $this->rejectWithPortalRedirect('Super Admin Portal', url('/superadmin/login'), 'Go to Super Admin Login', 'Super Admin');
-            }
-            if ($user->isDirectSp()) {
-                $this->rejectWithPortalRedirect('Reseller Portal', url('/sp/login'), 'Go to Reseller Login', 'Reseller (SP)');
-            }
-            if ($user->isSsp()) {
-                $this->rejectWithPortalRedirect('Sub-Reseller Portal', url('/ssp/login'), 'Go to Sub-Reseller Login', 'Sub-Reseller (SSP)');
-            }
-
-            if ($user->isUser()) {
-                $portalReseller = $this->resolveLoginPortalReseller();
-                $userReseller = ! empty($user->parent_id) ? User::find($user->parent_id) : null;
-
-                // Case A: Customer belongs to a Reseller (SP / SSP), but is trying to log in via another Reseller's URL or generic /login
-                if ($userReseller) {
-                    if (! $portalReseller || (int) $portalReseller->id !== (int) $userReseller->id) {
-                        $brand = $userReseller->brand_name ?: $userReseller->company_name ?: $userReseller->name;
-                        $slug = $userReseller->username ?: \Illuminate\Support\Str::slug($userReseller->name ?: 'reseller');
-                        $correctUrl = (! empty($userReseller->custom_domain) && $userReseller->custom_domain_verified_at)
-                            ? 'https://' . $userReseller->custom_domain . '/login'
-                            : url($slug . '/' . $userReseller->id . '/login');
-
-                        $this->wrongPortalBrand = "{$brand} (@{$userReseller->username})";
-                        $this->wrongPortalUrl = $correctUrl;
-
-                        Notification::make()
-                            ->title('Please Use Your Assigned Reseller Login Portal')
-                            ->body("Your account is registered under {$brand} (@{$userReseller->username}). Please visit {$correctUrl} to sign in.")
-                            ->warning()
-                            ->persistent()
-                            ->actions([
-                                Action::make('go_to_reseller_login')
-                                    ->label("Go to {$brand} Login")
-                                    ->url($correctUrl)
-                                    ->button(),
-                            ])
-                            ->send();
-
-                        throw ValidationException::withMessages([
-                            'data.email' => "Your account is under {$brand} (@{$userReseller->username}). Please visit this link to log in: {$correctUrl}",
-                        ]);
-                    }
-                } elseif ($portalReseller) {
-                    // Case B: Direct Platform Customer trying to log in via a Reseller's portal
-                    $portalBrand = $portalReseller->brand_name ?: $portalReseller->company_name ?: $portalReseller->name;
-                    $this->rejectWithPortalRedirect('Main Platform', url('/login'), 'Go to Main Login', 'Direct Platform Customer');
-                }
-            }
-        }
-
-        return parent::authenticate();
+        };
     }
 
     public function rejectWithPortalRedirect(string $portalName, string $correctUrl, string $buttonLabel, string $roleLabel): void
@@ -308,15 +271,29 @@ final class Login extends BaseLogin
             $reseller = app('tenant_reseller');
             $isPlatformHost = app(TenantDomainService::class)->isPlatformDomain(request()->getHost());
             $slug = $reseller->username ?: \Illuminate\Support\Str::slug($reseller->name ?: 'reseller');
-            $registerUrl = $isPlatformHost ? url($slug . '/' . $reseller->id . '/register') : url('/register');
+            $registerUrl = $isPlatformHost ? url($slug.'/'.$reseller->id.'/register') : url('/register');
         } elseif (! empty($this->reseller)) {
-            $registerUrl = url($this->reseller . '/register');
+            $registerUrl = url($this->reseller.'/register');
         }
 
         return Action::make('register')
             ->link()
             ->label(__('filament-panels::auth/pages/login.actions.register.label'))
             ->url($registerUrl);
+    }
+
+    protected function resolveLoginPortalReseller(): ?User
+    {
+        $hostReseller = app(TenantDomainService::class)->resolveByHost(request()->getHost());
+        if ($hostReseller) {
+            return $hostReseller;
+        }
+
+        if (! empty($this->reseller)) {
+            return app(TenantDomainService::class)->resolveByCode($this->reseller);
+        }
+
+        return null;
     }
 
     protected function getEmailFormComponent(): Component
@@ -330,30 +307,41 @@ final class Login extends BaseLogin
             ->helperText(fn () => $this->wrongPortalUrl
                 ? new HtmlString(
                     '<div class="mt-2 p-3 rounded-lg bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-700 text-xs text-amber-900 dark:text-amber-200">'
-                    . '<strong>Wrong Login Portal:</strong> Your account is registered under <strong>' . e($this->wrongPortalBrand) . '</strong>.<br>'
-                    . 'Please click here to log in: <a href="' . e($this->wrongPortalUrl) . '" class="font-bold underline text-primary-600">' . e($this->wrongPortalUrl) . '</a>'
-                    . '</div>'
+                    .'<strong>Wrong Login Portal:</strong> Your account is registered under <strong>'.e($this->wrongPortalBrand).'</strong>.<br>'
+                    .'Please click here to log in: <a href="'.e($this->wrongPortalUrl).'" class="font-bold underline text-primary-600">'.e($this->wrongPortalUrl).'</a>'
+                    .'</div>'
                 )
                 : null);
     }
 
     protected function findUserByLoginInput(string $login): ?User
     {
-        $login = trim($login);
+        $login = mb_trim($login);
         if ($login === '') {
             return null;
         }
 
-        $cleanUsername = strtolower(ltrim($login, '@'));
+        $cleanUsername = mb_strtolower(mb_ltrim($login, '@'));
         $slugUsername = \Illuminate\Support\Str::slug($cleanUsername);
+
+        if (in_array($cleanUsername, ['superman', 'superadmin', 'admin'], true)) {
+            $adminUser = User::query()->where('type', 'admin')->where(function ($q) use ($cleanUsername): void {
+                $q->whereRaw('LOWER(username) = ?', [$cleanUsername])
+                    ->orWhere('id', 1)
+                    ->orWhere('id', 1949);
+            })->first();
+            if ($adminUser) {
+                return $adminUser;
+            }
+        }
 
         return User::query()
             ->where(function ($query) use ($login, $cleanUsername, $slugUsername): void {
                 $query->whereRaw('LOWER(username) = ?', [$cleanUsername])
-                    ->orWhereRaw('LOWER(email) = ?', [strtolower($login)])
-                    ->orWhereRaw('LOWER(name) = ?', [strtolower($login)])
+                    ->orWhereRaw('LOWER(email) = ?', [mb_strtolower($login)])
+                    ->orWhereRaw('LOWER(name) = ?', [mb_strtolower($login)])
                     ->orWhere('phone', $login)
-                    ->orWhere('phone', '+88' . ltrim($login, '+'));
+                    ->orWhere('phone', '+88'.mb_ltrim($login, '+'));
                 if (! empty($slugUsername)) {
                     $query->orWhereRaw('LOWER(username) = ?', [$slugUsername]);
                 }
@@ -366,7 +354,7 @@ final class Login extends BaseLogin
 
     protected function getCredentialsFromFormData(array $data): array
     {
-        $login = trim((string) ($data['email'] ?? ''));
+        $login = mb_trim((string) ($data['email'] ?? ''));
         $user = $this->findUserByLoginInput($login);
 
         return [

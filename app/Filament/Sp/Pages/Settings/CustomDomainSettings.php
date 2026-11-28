@@ -22,6 +22,11 @@ use UnitEnum;
 
 final class CustomDomainSettings extends Page
 {
+    /**
+     * @var array<string, mixed> | null
+     */
+    public ?array $data = [];
+
     protected static string|BackedEnum|null $navigationIcon = Tabler::WorldWww;
 
     protected static string|UnitEnum|null $navigationGroup = 'White-label & Brand';
@@ -36,51 +41,9 @@ final class CustomDomainSettings extends Page
 
     protected string $view = 'filament-panels::pages.page';
 
-    /**
-     * @var array<string, mixed> | null
-     */
-    public ?array $data = [];
-
     public function mount(): void
     {
         $this->fillFormState();
-    }
-
-    protected function fillFormState(?string $statusMessage = null): void
-    {
-        /** @var User $sp */
-        $sp = Auth::user();
-        $sp->refresh();
-
-        $domain = (string) ($sp->custom_domain ?? '');
-        $slug = $sp->username ?: \Illuminate\Support\Str::slug($sp->name ?: 'reseller');
-
-        $signupUrl = ! empty($domain)
-            ? 'https://' . $domain . '/register'
-            : url($slug . '/' . $sp->id . '/register');
-
-        $loginUrl = ! empty($domain)
-            ? 'https://' . $domain . '/login'
-            : url($slug . '/' . $sp->id . '/login');
-
-        if ($statusMessage === null) {
-            if (! empty($domain) && $sp->custom_domain_verified_at) {
-                $statusMessage = 'Verified & Active (' . $sp->custom_domain_verified_at->format('d M Y, h:i A') . ')';
-            } elseif (! empty($domain)) {
-                $statusMessage = 'Pending DNS Verification — Click "Verify DNS Now"';
-            } else {
-                $statusMessage = 'Not Configured (Using Default Portal Links)';
-            }
-        }
-
-        $this->form->fill([
-            'custom_domain' => $domain,
-            'dns_status' => $statusMessage,
-            'cname_target' => 'voicesms.whiteinfobd.com',
-            'server_ip' => TenantDomainService::SERVER_IP,
-            'signup_url' => $signupUrl,
-            'login_url' => $loginUrl,
-        ]);
     }
 
     public function defaultForm(Schema $schema): Schema
@@ -121,7 +84,7 @@ final class CustomDomainSettings extends Page
                             ->readOnly()
                             ->copyable()
                             ->dehydrated(false)
-                            ->helperText('Record Type: CNAME  |  Name/Host: voice  |  Target: voicesms.whiteinfobd.com'),
+                            ->helperText('Record Type: CNAME  |  Name/Host: voice  |  Target: vsms.softcents.com'),
 
                         TextInput::make('server_ip')
                             ->label('Option B: A Record Server IPv4 Address')
@@ -129,7 +92,7 @@ final class CustomDomainSettings extends Page
                             ->readOnly()
                             ->copyable()
                             ->dehydrated(false)
-                            ->helperText('Record Type: A  |  Name/Host: @ or voice  |  IPv4: ' . TenantDomainService::SERVER_IP),
+                            ->helperText('Record Type: A  |  Name/Host: @ or voice  |  IPv4: '.TenantDomainService::SERVER_IP),
                     ]),
 
                 Section::make('3. Customer Signup & Login Portal Links')
@@ -179,44 +142,13 @@ final class CustomDomainSettings extends Page
             ]);
     }
 
-    protected function getFormActions(): array
-    {
-        return [
-            Action::make('save')
-                ->label('Save & Verify Domain')
-                ->submit('save')
-                ->color('primary')
-                ->icon(Tabler::DeviceFloppy),
-        ];
-    }
-
-    protected function getHeaderActions(): array
-    {
-        return [
-            Action::make('verifyDns')
-                ->label('Verify DNS Now')
-                ->icon(Tabler::Refresh)
-                ->color('success')
-                ->action(fn (TenantDomainService $tenantService) => $this->verifyDns($tenantService)),
-
-            Action::make('removeDomain')
-                ->label('Disconnect Domain')
-                ->icon(Tabler::Trash)
-                ->color('danger')
-                ->outlined()
-                ->requiresConfirmation()
-                ->visible(fn (): bool => ! empty(Auth::user()?->custom_domain))
-                ->action(fn () => $this->removeDomain()),
-        ];
-    }
-
     public function save(TenantDomainService $tenantService): void
     {
         /** @var User $sp */
         $sp = Auth::user();
         $state = $this->form->getState();
 
-        $domain = strtolower(trim((string) ($state['custom_domain'] ?? '')));
+        $domain = mb_strtolower(mb_trim((string) ($state['custom_domain'] ?? '')));
         $domain = preg_replace('#^https?://#', '', $domain);
         $domain = explode('/', $domain)[0];
         $domain = explode(':', $domain)[0];
@@ -289,7 +221,7 @@ final class CustomDomainSettings extends Page
 
         if ($result['verified']) {
             $sp->update(['custom_domain_verified_at' => now()]);
-            $this->fillFormState('Verified & Active — ' . $result['message']);
+            $this->fillFormState('Verified & Active — '.$result['message']);
 
             Notification::make()
                 ->title('DNS Verified Successfully!')
@@ -297,7 +229,7 @@ final class CustomDomainSettings extends Page
                 ->success()
                 ->send();
         } else {
-            $this->fillFormState('Pending / Failed — ' . $result['message']);
+            $this->fillFormState('Pending / Failed — '.$result['message']);
 
             Notification::make()
                 ->title('DNS Verification Pending')
@@ -324,5 +256,73 @@ final class CustomDomainSettings extends Page
             ->body('Your custom domain mapping has been removed.')
             ->info()
             ->send();
+    }
+
+    protected function fillFormState(?string $statusMessage = null): void
+    {
+        /** @var User $sp */
+        $sp = Auth::user();
+        $sp->refresh();
+
+        $domain = (string) ($sp->custom_domain ?? '');
+        $slug = $sp->username ?: \Illuminate\Support\Str::slug($sp->name ?: 'reseller');
+
+        $signupUrl = ! empty($domain)
+            ? 'https://'.$domain.'/register'
+            : url($slug.'/'.$sp->id.'/register');
+
+        $loginUrl = ! empty($domain)
+            ? 'https://'.$domain.'/login'
+            : url($slug.'/'.$sp->id.'/login');
+
+        if ($statusMessage === null) {
+            if (! empty($domain) && $sp->custom_domain_verified_at) {
+                $statusMessage = 'Verified & Active ('.$sp->custom_domain_verified_at->format('d M Y, h:i A').')';
+            } elseif (! empty($domain)) {
+                $statusMessage = 'Pending DNS Verification — Click "Verify DNS Now"';
+            } else {
+                $statusMessage = 'Not Configured (Using Default Portal Links)';
+            }
+        }
+
+        $this->form->fill([
+            'custom_domain' => $domain,
+            'dns_status' => $statusMessage,
+            'cname_target' => 'vsms.softcents.com',
+            'server_ip' => TenantDomainService::SERVER_IP,
+            'signup_url' => $signupUrl,
+            'login_url' => $loginUrl,
+        ]);
+    }
+
+    protected function getFormActions(): array
+    {
+        return [
+            Action::make('save')
+                ->label('Save & Verify Domain')
+                ->submit('save')
+                ->color('primary')
+                ->icon(Tabler::DeviceFloppy),
+        ];
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('verifyDns')
+                ->label('Verify DNS Now')
+                ->icon(Tabler::Refresh)
+                ->color('success')
+                ->action(fn (TenantDomainService $tenantService) => $this->verifyDns($tenantService)),
+
+            Action::make('removeDomain')
+                ->label('Disconnect Domain')
+                ->icon(Tabler::Trash)
+                ->color('danger')
+                ->outlined()
+                ->requiresConfirmation()
+                ->visible(fn (): bool => ! empty(Auth::user()?->custom_domain))
+                ->action(fn () => $this->removeDomain()),
+        ];
     }
 }

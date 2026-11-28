@@ -19,7 +19,7 @@ final class CreateExtension extends CreateRecord
 
         if (empty($data['sip_domain'])) {
             $data['sip_domain'] = $user?->custom_domain
-                ?: ($user?->username ? $user->username . '-voicesms.whiteinfobd.com' : 'voicesms.whiteinfobd.com');
+                ?: ($user?->username ? $user->username.'-vsms.softcents.com' : 'vsms.softcents.com');
         }
 
         return $data;

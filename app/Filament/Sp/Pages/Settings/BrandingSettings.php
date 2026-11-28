@@ -23,6 +23,11 @@ use UnitEnum;
 
 final class BrandingSettings extends Page
 {
+    /**
+     * @var array<string, mixed> | null
+     */
+    public ?array $data = [];
+
     protected static string|BackedEnum|null $navigationIcon = Tabler::BrandSafari;
 
     protected static string|UnitEnum|null $navigationGroup = 'White-label & Brand';
@@ -37,11 +42,6 @@ final class BrandingSettings extends Page
 
     protected string $view = 'filament-panels::pages.page';
 
-    /**
-     * @var array<string, mixed> | null
-     */
-    public ?array $data = [];
-
     public function mount(): void
     {
         /** @var User $sp */
@@ -49,18 +49,18 @@ final class BrandingSettings extends Page
 
         if (empty($sp->referral_code)) {
             $sp->update([
-                'referral_code' => 'SP' . strtoupper(substr(md5((string) $sp->id . uniqid()), 0, 6)),
+                'referral_code' => 'SP'.mb_strtoupper(mb_substr(md5((string) $sp->id.uniqid()), 0, 6)),
             ]);
             $sp->refresh();
         }
 
         $slug = $sp->username ?: \Illuminate\Support\Str::slug($sp->name ?: 'reseller');
         $signupLink = (! empty($sp->custom_domain) && $sp->custom_domain_verified_at)
-            ? 'https://' . $sp->custom_domain . '/register'
-            : url($slug . '/' . $sp->id . '/register');
+            ? 'https://'.$sp->custom_domain.'/register'
+            : url($slug.'/'.$sp->id.'/register');
         $loginLink = (! empty($sp->custom_domain) && $sp->custom_domain_verified_at)
-            ? 'https://' . $sp->custom_domain . '/login'
-            : url($slug . '/' . $sp->id . '/login');
+            ? 'https://'.$sp->custom_domain.'/login'
+            : url($slug.'/'.$sp->id.'/login');
 
         $this->form->fill([
             'brand_name' => (string) ($sp->brand_name ?? $sp->company_name ?? ''),
@@ -175,6 +175,28 @@ final class BrandingSettings extends Page
             ]);
     }
 
+    public function save(): void
+    {
+        /** @var User $sp */
+        $sp = Auth::user();
+        $state = $this->form->getState();
+
+        $sp->update([
+            'brand_name' => mb_trim((string) ($state['brand_name'] ?? '')) ?: null,
+            'brand_logo' => $state['brand_logo'] ?? null,
+            'support_phone' => mb_trim((string) ($state['support_phone'] ?? '')) ?: null,
+            'support_email' => mb_trim((string) ($state['support_email'] ?? '')) ?: null,
+            'brand_announcement' => mb_trim((string) ($state['brand_announcement'] ?? '')) ?: null,
+            'low_balance_threshold' => max(1.0, (float) ($state['low_balance_threshold'] ?? 50.0)),
+        ]);
+
+        Notification::make()
+            ->title('Branding Saved Successfully!')
+            ->body('Your white-label brand name, logo, support helpline, and welcome banner have been updated.')
+            ->success()
+            ->send();
+    }
+
     protected function getFormActions(): array
     {
         return [
@@ -184,27 +206,5 @@ final class BrandingSettings extends Page
                 ->color('primary')
                 ->icon(Tabler::DeviceFloppy),
         ];
-    }
-
-    public function save(): void
-    {
-        /** @var User $sp */
-        $sp = Auth::user();
-        $state = $this->form->getState();
-
-        $sp->update([
-            'brand_name' => trim((string) ($state['brand_name'] ?? '')) ?: null,
-            'brand_logo' => $state['brand_logo'] ?? null,
-            'support_phone' => trim((string) ($state['support_phone'] ?? '')) ?: null,
-            'support_email' => trim((string) ($state['support_email'] ?? '')) ?: null,
-            'brand_announcement' => trim((string) ($state['brand_announcement'] ?? '')) ?: null,
-            'low_balance_threshold' => max(1.0, (float) ($state['low_balance_threshold'] ?? 50.0)),
-        ]);
-
-        Notification::make()
-            ->title('Branding Saved Successfully!')
-            ->body('Your white-label brand name, logo, support helpline, and welcome banner have been updated.')
-            ->success()
-            ->send();
     }
 }

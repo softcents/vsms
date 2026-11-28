@@ -22,13 +22,13 @@ final class Listen extends Command
 
     protected $signature = 'freeswitch:listen';
 
-    protected $description = 'Listen to FreeSWITCH ESL events (Answer, Hangup, Billing) and settle calls in real-time';
+    protected $description = 'Listen to SoftSWITCH ESL events (Answer, Hangup, Billing) and settle calls in real-time';
 
     private bool $running = true;
 
     public function handle(): int
     {
-        $this->info('Starting FreeSWITCH ESL Event Listener...');
+        $this->info('Starting SoftSWITCH ESL Event Listener...');
 
         if (function_exists('pcntl_signal')) {
             pcntl_signal(SIGTERM, fn () => $this->shutdown());
@@ -40,18 +40,19 @@ final class Listen extends Command
                 $this->connectAndListen();
             } catch (Throwable $e) {
                 $this->error("ESL Connection error: {$e->getMessage()}. Reconnecting in 3 seconds...");
-                Log::warning("FreeSWITCH ESL listener disconnected: {$e->getMessage()}");
+                Log::warning("SoftSWITCH ESL listener disconnected: {$e->getMessage()}");
                 sleep(3);
             }
         }
 
-        $this->info('FreeSWITCH ESL Listener stopped.');
+        $this->info('SoftSWITCH ESL Listener stopped.');
+
         return 0;
     }
 
     private function shutdown(): void
     {
-        $this->info('Stopping FreeSWITCH listener gracefully...');
+        $this->info('Stopping SoftSWITCH listener gracefully...');
         $this->running = false;
     }
 
@@ -62,7 +63,7 @@ final class Listen extends Command
         $port = (int) ($server?->esl_port ?: 8021);
         $password = $server?->getPlainEslPassword() ?: 'ClueCon';
 
-        $this->line("Connecting to FreeSWITCH ESL at {$host}:{$port}...");
+        $this->line("Connecting to SoftSWITCH ESL at {$host}:{$port}...");
         $fp = @fsockopen($host, $port, $errno, $errstr, 5);
         if (! $fp) {
             throw new Exception("Unable to open socket: [{$errno}] {$errstr}");
@@ -79,22 +80,22 @@ final class Listen extends Command
         $authReply = '';
         while ($line = fgets($fp)) {
             $authReply .= $line;
-            if (trim($line) === '') {
+            if (mb_trim($line) === '') {
                 break;
             }
         }
 
         if (! str_contains($authReply, '+OK')) {
             fclose($fp);
-            throw new Exception('ESL Authentication rejected: ' . trim($authReply));
+            throw new Exception('ESL Authentication rejected: '.mb_trim($authReply));
         }
 
-        $this->info('✓ Authenticated with FreeSWITCH ESL. Subscribing to call events...');
+        $this->info('✓ Authenticated with SoftSWITCH ESL. Subscribing to call events...');
 
         // Subscribe to telephony events
         fwrite($fp, "event plain CHANNEL_PROGRESS CHANNEL_PROGRESS_MEDIA CHANNEL_ANSWER CHANNEL_HANGUP_COMPLETE DTMF BACKGROUND_JOB\n\n");
         while ($line = fgets($fp)) {
-            if (trim($line) === '') {
+            if (mb_trim($line) === '') {
                 break;
             }
         }
@@ -113,7 +114,7 @@ final class Listen extends Command
             $contentType = '';
 
             while ($headerLine = fgets($fp)) {
-                $headerLine = trim($headerLine);
+                $headerLine = mb_trim($headerLine);
                 if ($headerLine === '') {
                     break; // End of header section
                 }
@@ -138,7 +139,7 @@ final class Listen extends Command
                         break;
                     }
                     $body .= $chunk;
-                    $bytesRead += strlen($chunk);
+                    $bytesRead += mb_strlen($chunk);
                 }
 
                 if ($contentType === 'text/event-plain') {
@@ -156,7 +157,7 @@ final class Listen extends Command
         $data = [];
         foreach ($lines as $line) {
             if (str_contains($line, ': ')) {
-                [$k, $v] = explode(': ', trim($line), 2);
+                [$k, $v] = explode(': ', mb_trim($line), 2);
                 $data[$k] = $v;
             }
         }
@@ -166,13 +167,13 @@ final class Listen extends Command
         if ($eventName === 'BACKGROUND_JOB') {
             $jobUuid = $data['Job-UUID'] ?? null;
             $parts = explode("\n\n", $body, 2);
-            $jobOutput = trim($parts[1] ?? '');
+            $jobOutput = mb_trim($parts[1] ?? '');
 
             if ($jobUuid && str_starts_with($jobOutput, '-ERR')) {
                 $jobCall = Call::withoutGlobalScopes()->where('unique_id', $jobUuid)->first();
                 if ($jobCall && $jobCall->status !== CallStatus::Completed) {
                     $this->line("❌ Job {$jobUuid} (Call #{$jobCall->id}) failed: {$jobOutput}");
-                    $this->refundCallCost($jobCall->id, 'FreeSWITCH originate: ' . $jobOutput);
+                    $this->refundCallCost($jobCall->id, 'SoftSWITCH originate: '.$jobOutput);
                 }
             }
 
@@ -189,12 +190,12 @@ final class Listen extends Command
             $call = Call::withoutGlobalScopes()->where('unique_id', $channelUuid)->first();
         }
 
-        if (! $call && $channelUuid && !empty($data['variable_accountcode'])) {
+        if (! $call && $channelUuid && ! empty($data['variable_accountcode'])) {
             $userId = (int) $data['variable_accountcode'];
             $dest = $data['Caller-Destination-Number'] ?? ($data['variable_sip_to_user'] ?? null);
             $callerExt = $data['Caller-Caller-ID-Number'] ?? ($data['variable_sip_from_user'] ?? 'Ext');
 
-            if ($userId > 0 && !empty($dest) && !in_array($dest, ['ivr_prompt', '999', '1001', '1002'], true) && preg_match('/^\+?\d{8,15}$/', $dest)) {
+            if ($userId > 0 && ! empty($dest) && ! in_array($dest, ['ivr_prompt', '999', '1001', '1002'], true) && preg_match('/^\+?\d{8,15}$/', $dest)) {
                 $user = User::find($userId);
                 if ($user) {
                     $call = Call::create([
@@ -250,9 +251,9 @@ final class Listen extends Command
             $billsec = (int) ($data['variable_billsec'] ?? 0);
             $rawHangupCause = $data['Hangup-Cause'] ?? 'UNKNOWN';
             $sipStatus = $data['variable_sip_term_status'] ?? null;
-            $hasRang = !empty($data['variable_progress_stamp'])
-                || !empty($data['variable_progress_media_stamp'])
-                || (!empty($data['variable_progress_sec']) && (int) $data['variable_progress_sec'] > 0);
+            $hasRang = ! empty($data['variable_progress_stamp'])
+                || ! empty($data['variable_progress_media_stamp'])
+                || (! empty($data['variable_progress_sec']) && (int) $data['variable_progress_sec'] > 0);
 
             // Determine the 100% accurate human SIP failure reason
             $trueCause = $rawHangupCause;
@@ -288,12 +289,12 @@ final class Listen extends Command
 
         if ($call->ivrCampaign) {
             $label = $call->ivrCampaign->getActionLabelForDigit($digit);
-            if (!empty($call->ivrCampaign->key_actions)) {
+            if (! empty($call->ivrCampaign->key_actions)) {
                 foreach ($call->ivrCampaign->key_actions as $action) {
                     if ((string) ($action['key'] ?? '') === (string) $digit) {
                         $fwd = $action['forward_to'] ?? '';
-                        if (!empty($fwd)) {
-                            $label = ($action['label'] ?? "Key {$digit}") . " (Forwarded to {$fwd})";
+                        if (! empty($fwd)) {
+                            $label = ($action['label'] ?? "Key {$digit}")." (Forwarded to {$fwd})";
                         }
                     }
                 }
@@ -375,6 +376,7 @@ final class Listen extends Command
                     'duration' => $billSec,
                     'hangup_cause' => $hangupCause,
                 ]);
+
                 return;
             }
 
@@ -432,6 +434,7 @@ final class Listen extends Command
         }
 
         $pulses = (int) ceil($duration / $pulseDuration);
+
         return (float) ($pulses * $pulseRate);
     }
 }

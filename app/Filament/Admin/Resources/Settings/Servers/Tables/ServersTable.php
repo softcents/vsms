@@ -35,7 +35,7 @@ final class ServersTable
                     ->label('Engine')
                     ->badge()
                     ->color('success')
-                    ->formatStateUsing(fn ($state) => 'Voice Engine (Core)'),
+                    ->formatStateUsing(fn ($state) => 'SoftSWITCH (Core)'),
 
                 TextColumn::make('esl_host')
                     ->label('ESL Endpoint')

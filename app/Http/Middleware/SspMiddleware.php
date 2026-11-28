@@ -28,7 +28,7 @@ final class SspMiddleware
             }
 
             if ($request->user()->isUser()) {
-                return redirect('/');
+                return redirect('/dashboard');
             }
         }
 

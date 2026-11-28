@@ -42,7 +42,7 @@ final class ElevenLabsTTSDriver implements TTSDriver
             'xi-api-key' => $this->apiKey,
             'Content-Type' => 'application/json',
             'Accept' => 'audio/mpeg',
-            'User-Agent' => 'WhiteInfo-Voice/1.0',
+            'User-Agent' => 'Softcents-Voice/1.0',
         ])
             ->timeout(45)
             ->post($url, $payload);

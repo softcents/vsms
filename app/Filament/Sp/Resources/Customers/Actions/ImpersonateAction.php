@@ -70,7 +70,7 @@ final class ImpersonateAction
 
                 $manager->take($current, $target, $guard);
 
-                $redirectTo = $target->isSp() ? '/sp' : '/';
+                $redirectTo = $target->isSsp() ? '/ssp' : ($target->isDirectSp() || $target->isSp() ? '/sp' : '/dashboard');
 
                 if (is_object($livewire) && method_exists($livewire, 'redirect')) {
                     $livewire->redirect($redirectTo);

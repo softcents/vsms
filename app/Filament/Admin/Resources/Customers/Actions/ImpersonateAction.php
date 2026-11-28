@@ -17,6 +17,18 @@ final class ImpersonateAction
             ->color('danger')
             ->requiresConfirmation()
             ->modalHeading('Login as User')
-            ->modalDescription('This action grants full access to another user account and is intended strictly for authorized debugging or support purposes. Never use it to impersonate a user without explicit permission.');
+            ->modalDescription('This action grants full access to another user account and is intended strictly for authorized debugging or support purposes. Never use it to impersonate a user without explicit permission.')
+            ->redirectTo(function ($record) {
+                if ($record instanceof \App\Models\User) {
+                    if ($record->isSsp()) {
+                        return url('/ssp');
+                    }
+                    if ($record->isDirectSp() || $record->isSp()) {
+                        return url('/sp');
+                    }
+                }
+
+                return url('/dashboard');
+            });
     }
 }

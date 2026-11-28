@@ -46,7 +46,7 @@ final class KycApprovalsTable
                     ->formatStateUsing(function ($state, User $record): HtmlString {
                         $url = $record->user_photo_url;
                         if (! $url) {
-                            return new HtmlString('<div class="w-9 h-9 rounded-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center text-xs text-gray-500 font-bold">' . substr($record->name ?: 'U', 0, 1) . '</div>');
+                            return new HtmlString('<div class="w-9 h-9 rounded-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center text-xs text-gray-500 font-bold">'.mb_substr($record->name ?: 'U', 0, 1).'</div>');
                         }
 
                         return new HtmlString("
@@ -122,7 +122,7 @@ final class KycApprovalsTable
                             return new HtmlString('<span class="text-xs text-gray-400">-</span>');
                         }
 
-                        $isPdf = str_ends_with(strtolower((string) $record->trade_license), '.pdf');
+                        $isPdf = str_ends_with(mb_strtolower((string) $record->trade_license), '.pdf');
                         if ($isPdf) {
                             return new HtmlString("<a href='{$url}' target='_blank' class='inline-flex items-center gap-1 text-xs text-red-600 font-bold hover:underline'>📄 PDF</a>");
                         }
@@ -183,9 +183,9 @@ final class KycApprovalsTable
                             ? "<div class='text-center'><p class='text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1'>Back Side of NID</p><a href='{$backUrl}' target='_blank' class='block rounded-lg overflow-hidden border border-gray-200 dark:border-gray-700 shadow bg-black/5'><img src='{$backUrl}' class='w-full max-h-56 object-contain mx-auto' /><span class='text-xs text-primary-500 hover:underline block py-1'>🔍 Open Full Back</span></a></div>"
                             : "<div class='p-6 bg-gray-100 dark:bg-gray-800 rounded-lg text-center text-xs text-gray-400'>No Back NID Uploaded</div>";
 
-                        $tradeHtml = "";
+                        $tradeHtml = '';
                         if ($tradeUrl) {
-                            $isPdf = str_ends_with(strtolower((string) $record->trade_license), '.pdf');
+                            $isPdf = str_ends_with(mb_strtolower((string) $record->trade_license), '.pdf');
                             if ($isPdf) {
                                 $tradeHtml = "<div class='text-center'><p class='text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1'>Trade License (PDF)</p><div class='p-6 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg flex flex-col items-center justify-center gap-2'><span class='text-3xl'>📄</span><a href='{$tradeUrl}' target='_blank' class='bg-red-600 text-white text-xs px-3 py-1.5 rounded shadow font-medium'>Open Trade License PDF</a></div></div>";
                             } else {
@@ -204,8 +204,8 @@ final class KycApprovalsTable
                                         <div><span class='text-gray-500 block'>Username:</span><strong>@{$record->username}</strong></div>
                                         <div><span class='text-gray-500 block'>Phone:</span><strong>{$record->phone}</strong></div>
                                         <div><span class='text-gray-500 block'>Email:</span><strong>{$record->email}</strong></div>
-                                        <div><span class='text-gray-500 block'>Company:</span><strong>" . ($record->company_name ?: 'Personal / Individual') . "</strong></div>
-                                        <div><span class='text-gray-500 block'>Registration:</span><strong>" . $record->created_at?->format('d M Y, h:i A') . "</strong></div>
+                                        <div><span class='text-gray-500 block'>Company:</span><strong>".($record->company_name ?: 'Personal / Individual')."</strong></div>
+                                        <div><span class='text-gray-500 block'>Registration:</span><strong>".$record->created_at?->format('d M Y, h:i A')."</strong></div>
                                         <div><span class='text-gray-500 block'>Current Status:</span><span class='font-bold uppercase text-warning-500'>{$record->status->value}</span></div>
                                     </div>
                                 ")),
@@ -225,6 +225,7 @@ final class KycApprovalsTable
                                 ->label('Assign Tariff Plan (Pulse Rate & Duration)')
                                 ->options(function () {
                                     $spId = auth()->id();
+
                                     return TariffPlan::where('enabled', true)
                                         ->where(fn ($q) => $q->whereNull('user_id')->orWhere('user_id', $spId))
                                         ->get()

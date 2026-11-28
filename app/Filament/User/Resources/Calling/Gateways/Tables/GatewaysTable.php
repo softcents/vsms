@@ -54,16 +54,18 @@ final class GatewaysTable
                     ->label('SIP Status')
                     ->badge()
                     ->formatStateUsing(function (Gateway $record) {
-                        if (!$record->enabled) {
+                        if (! $record->enabled) {
                             return 'Disabled';
                         }
+
                         return $record->is_online ? 'ONLINE' : 'OFFLINE';
                     })
-                    ->description(fn (Gateway $record) => 'SIP Reg' . ($record->ping_time && $record->ping_time !== 'Active' ? " ({$record->ping_time})" : ''))
+                    ->description(fn (Gateway $record) => 'SIP Reg'.($record->ping_time && $record->ping_time !== 'Active' ? " ({$record->ping_time})" : ''))
                     ->color(function (Gateway $record) {
-                        if (!$record->enabled) {
+                        if (! $record->enabled) {
                             return 'gray';
                         }
+
                         return $record->is_online ? 'success' : 'danger';
                     })
                     ->icon(fn (Gateway $record) => $record->is_online ? Tabler::ActivityHeartbeat : Tabler::PlugConnectedX)
@@ -101,21 +103,21 @@ final class GatewaysTable
                         \Filament\Forms\Components\TextInput::make('max_concurrency')
                             ->label('Max Concurrent Channels')
                             ->numeric()
-                            ->default(10)
+                            ->default(1)
                             ->required(),
                     ])
                     ->action(function (array $data, Gateway $record): void {
                         $caller = \App\Models\Caller::firstOrCreate(
                             [
-                                'caller_number' => trim((string) $data['caller_number']),
+                                'caller_number' => mb_trim((string) $data['caller_number']),
                                 'trunk_name' => $record->name,
                             ],
                             [
                                 'server_id' => \App\Models\Server::first()?->id ?? 69,
-                                'caller_name' => trim((string) $data['caller_name']),
+                                'caller_name' => mb_trim((string) $data['caller_name']),
                                 'is_online' => true,
                                 'enabled' => true,
-                                'max_concurrency' => (int) ($data['max_concurrency'] ?? 10),
+                                'max_concurrency' => (int) ($data['max_concurrency'] ?? 1),
                             ]
                         );
 
@@ -138,13 +140,13 @@ final class GatewaysTable
 
                         if ($res['is_online']) {
                             Notification::make()
-                                ->title("SIP Gateway ONLINE (UP)")
+                                ->title('SIP Gateway ONLINE (UP)')
                                 ->body("Gateway [{$record->name}] is live. State: {$res['state']} | Ping: {$res['ping']}")
                                 ->success()
                                 ->send();
                         } else {
                             Notification::make()
-                                ->title("SIP Gateway OFFLINE (DOWN)")
+                                ->title('SIP Gateway OFFLINE (DOWN)')
                                 ->body("Gateway [{$record->name}] is unreachable. State: {$res['state']}")
                                 ->danger()
                                 ->send();
@@ -157,12 +159,13 @@ final class GatewaysTable
                     ->icon(Tabler::Terminal2)
                     ->color(fn (Gateway $record) => $record->is_online ? 'gray' : 'danger')
                     ->modalHeading(fn (Gateway $record) => "SIP Trunk Diagnostics: {$record->name}")
-                    ->modalDescription(fn (Gateway $record) => "Real-time gateway state, error cause diagnosis, and connection logs.")
+                    ->modalDescription(fn (Gateway $record) => 'Real-time gateway state, error cause diagnosis, and connection logs.')
                     ->modalWidth(Width::FourExtraLarge)
                     ->modalSubmitAction(false)
                     ->modalCancelActionLabel('Close')
                     ->modalContent(function (Gateway $record) {
                         $diag = $record->getOfflineReasonAndLogs();
+
                         return view('filament.modals.gateway-logs', [
                             'gateway' => $record,
                             'diag' => $diag,

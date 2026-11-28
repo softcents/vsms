@@ -40,9 +40,9 @@ final class CallerForm
                         TextInput::make('max_concurrency')
                             ->label('Max Concurrency')
                             ->numeric()
-                            ->default(0)
+                            ->default(1)
                             ->required()
-                            ->helperText('Maximum concurrent calls this caller ID can handle (0 for unlimited).'),
+                            ->helperText('Maximum concurrent calls this caller ID can handle (default 1).'),
                         Toggle::make('enabled')
                             ->label('Enabled')
                             ->default(true)
@@ -52,7 +52,7 @@ final class CallerForm
                     ->schema([
                         TextInput::make('caller_name')
                             ->label('Caller Name')
-                            ->placeholder('e.g. White Info BD')
+                            ->placeholder('e.g. Softcents Voice')
                             ->required(),
                         TextInput::make('caller_number')
                             ->label('Caller Number')

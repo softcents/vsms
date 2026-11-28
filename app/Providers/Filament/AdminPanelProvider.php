@@ -10,11 +10,9 @@ use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
-use Filament\Navigation\NavigationGroup;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
-use Filament\Support\Icons\Heroicon;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -36,11 +34,12 @@ final class AdminPanelProvider extends PanelProvider
             ->profile(\App\Filament\User\Pages\EditProfile::class)
             ->sidebarCollapsibleOnDesktop()
             ->databaseNotifications()
-            ->brandLogoHeight('45px')
-            ->brandLogo(fn () => url('logo.png?v=' . (file_exists(public_path('logo.png')) ? filemtime(public_path('logo.png')) : time())))
-            ->darkModeBrandLogo(fn () => url('logo-white.png?v=' . (file_exists(public_path('logo-white.png')) ? filemtime(public_path('logo-white.png')) : (file_exists(public_path('logo.png')) ? filemtime(public_path('logo.png')) : time()))))
-            ->favicon(fn () => url('favicon.png?v=' . (file_exists(public_path('favicon.png')) ? filemtime(public_path('favicon.png')) : time())))
+            ->brandLogoHeight('75px')
+            ->brandLogo(fn () => url('logo.png?v='.(file_exists(public_path('logo.png')) ? filemtime(public_path('logo.png')) : time())))
+            ->darkModeBrandLogo(fn () => url('logo-white.png?v='.(file_exists(public_path('logo-white.png')) ? filemtime(public_path('logo-white.png')) : (file_exists(public_path('logo.png')) ? filemtime(public_path('logo.png')) : time()))))
+            ->favicon(fn () => url('favicon.png?v='.(file_exists(public_path('favicon.png')) ? filemtime(public_path('favicon.png')) : time())))
             ->brandName(fn () => cache('system_app_name', config('app.name', 'Voice Call')))
+            ->darkMode(false)
             ->colors([
                 'primary' => Color::Blue,
             ])

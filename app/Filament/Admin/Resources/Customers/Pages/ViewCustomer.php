@@ -6,6 +6,7 @@ namespace App\Filament\Admin\Resources\Customers\Pages;
 
 use App\Filament\Admin\Resources\Customers\Actions\ApprovalAction;
 use App\Filament\Admin\Resources\Customers\Actions\DepositAction;
+use App\Filament\Admin\Resources\Customers\Actions\ImpersonateAction;
 use App\Filament\Admin\Resources\Customers\CustomerResource;
 use App\Filament\Admin\Resources\Customers\Schemas\CustomerInfolist;
 use App\Models\User;
@@ -14,7 +15,6 @@ use Filament\Actions\EditAction;
 use Filament\Actions\RestoreAction;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Schemas\Schema;
-use STS\FilamentImpersonate\Actions\Impersonate;
 
 final class ViewCustomer extends ViewRecord
 {
@@ -28,7 +28,7 @@ final class ViewCustomer extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
-            Impersonate::make()
+            ImpersonateAction::make()
                 ->label('Login as Customer')
                 ->requiresConfirmation()
                 ->color('warning'),

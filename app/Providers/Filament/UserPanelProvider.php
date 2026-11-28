@@ -23,7 +23,6 @@ use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
 use Filament\Support\Enums\Width;
-use Filament\Support\Icons\Heroicon;
 use Filament\View\PanelsRenderHook;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -40,6 +39,7 @@ final class UserPanelProvider extends PanelProvider
         return $panel
             ->id('user')
             ->path('')
+            ->homeUrl('/dashboard')
             ->login(\App\Filament\User\Pages\Login::class)
             ->profile(EditProfile::class)
             ->registration(Register::class)
@@ -60,7 +60,7 @@ final class UserPanelProvider extends PanelProvider
 
                 return cache('system_app_name', config('app.name', 'Voice Call'));
             })
-            ->brandLogoHeight('45px')
+            ->brandLogoHeight('75px')
             ->brandLogo(function (): ?string {
                 $reseller = app()->bound('tenant_reseller')
                     ? app('tenant_reseller')
@@ -69,6 +69,7 @@ final class UserPanelProvider extends PanelProvider
                 if ($reseller) {
                     if (! empty($reseller->brand_logo)) {
                         $v = file_exists(public_path('storage/'.$reseller->brand_logo)) ? filemtime(public_path('storage/'.$reseller->brand_logo)) : time();
+
                         return asset('storage/'.$reseller->brand_logo).'?v='.$v;
                     }
                     if (! empty($reseller->avatar_url)) {
@@ -88,6 +89,7 @@ final class UserPanelProvider extends PanelProvider
                 if ($reseller) {
                     if (! empty($reseller->brand_logo)) {
                         $v = file_exists(public_path('storage/'.$reseller->brand_logo)) ? filemtime(public_path('storage/'.$reseller->brand_logo)) : time();
+
                         return asset('storage/'.$reseller->brand_logo).'?v='.$v;
                     }
                     if (! empty($reseller->avatar_url)) {
@@ -99,8 +101,9 @@ final class UserPanelProvider extends PanelProvider
 
                 return url('logo-white.png?v='.filemtime(public_path('logo-white.png')));
             })
+            ->darkMode(false)
             ->colors([
-                'primary' => Color::Green,
+                'primary' => Color::hex('#4876FF'),
             ])
             ->maxContentWidth(Width::Full)
             ->discoverResources(in: app_path('Filament/User/Resources'), for: 'App\Filament\User\Resources')
@@ -150,6 +153,10 @@ final class UserPanelProvider extends PanelProvider
                 UserMiddleware::class,
                 HandleUserStatus::class,
             ])
+            ->renderHook(
+                name: PanelsRenderHook::HEAD_END,
+                hook: fn (): string => '<script src="/assets/js/chart.min.js"></script>'
+            )
             ->renderHook(
                 name: PanelsRenderHook::GLOBAL_SEARCH_BEFORE,
                 hook: fn (): string => Blade::render('@livewire(\'user-balance\')')

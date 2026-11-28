@@ -16,20 +16,6 @@ use UnitEnum;
 
 final class FinancialReport extends Page
 {
-    protected static string|BackedEnum|null $navigationIcon = Tabler::ReportAnalytics;
-
-    protected static string|UnitEnum|null $navigationGroup = AdminNavigationGroup::Reports;
-
-    protected static ?string $navigationLabel = 'Financial & Profit Report';
-
-    protected static ?int $navigationSort = 3;
-
-    protected static ?string $title = 'Cost & Profit Analytics';
-
-    protected static ?string $slug = 'reports/profit-loss';
-
-    protected string $view = 'filament.admin.pages.financial-report';
-
     public string $date_range = 'this_month';
 
     public ?string $from_date = null;
@@ -52,6 +38,20 @@ final class FinancialReport extends Page
 
     public int $page = 1;
 
+    protected static string|BackedEnum|null $navigationIcon = Tabler::ReportAnalytics;
+
+    protected static string|UnitEnum|null $navigationGroup = AdminNavigationGroup::Reports;
+
+    protected static ?string $navigationLabel = 'Financial & Profit Report';
+
+    protected static ?int $navigationSort = 3;
+
+    protected static ?string $title = 'Cost & Profit Analytics';
+
+    protected static ?string $slug = 'reports/profit-loss';
+
+    protected string $view = 'filament.admin.pages.financial-report';
+
     public function mount(): void
     {
         $this->date_range = 'this_month';
@@ -59,6 +59,29 @@ final class FinancialReport extends Page
         [$start, $end] = $reportingService->resolveDateRange('this_month');
         $this->from_date = $start->format('Y-m-d');
         $this->to_date = $end->format('Y-m-d');
+    }
+
+    public function setFilter(string $filter): void
+    {
+        $this->date_range = $filter;
+        $this->updatedDateRange($filter);
+    }
+
+    public function applyCustomDate(): void
+    {
+        $this->date_range = 'custom';
+        $this->page = 1;
+    }
+
+    public function getFilterLabelProperty(): string
+    {
+        $reportingService = app(ReportingService::class);
+
+        return $reportingService->resolveDateRange(
+            $this->date_range,
+            $this->from_date,
+            $this->to_date
+        )[2];
     }
 
     public function updatedDateRange(string $value): void

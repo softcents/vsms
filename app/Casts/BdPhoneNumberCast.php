@@ -8,8 +8,9 @@ use App\Support\PhoneHelper;
 use Illuminate\Contracts\Database\Eloquent\CastsAttributes;
 use Illuminate\Database\Eloquent\Model;
 use Propaganistas\LaravelPhone\PhoneNumber;
+use Throwable;
 
-class BdPhoneNumberCast implements CastsAttributes
+final class BdPhoneNumberCast implements CastsAttributes
 {
     /**
      * Cast the given value from the database to a PhoneNumber object.
@@ -22,7 +23,7 @@ class BdPhoneNumberCast implements CastsAttributes
 
         try {
             return new PhoneNumber((string) $value, 'BD');
-        } catch (\Throwable) {
+        } catch (Throwable) {
             return (string) $value;
         }
     }

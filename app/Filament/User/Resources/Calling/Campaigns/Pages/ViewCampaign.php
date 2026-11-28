@@ -23,6 +23,11 @@ final class ViewCampaign extends ViewRecord
 {
     protected static string $resource = CampaignResource::class;
 
+    public function getMaxContentWidth(): \Filament\Support\Enums\Width|string|null
+    {
+        return \Filament\Support\Enums\Width::Full;
+    }
+
     protected function getHeaderActions(): array
     {
         return [

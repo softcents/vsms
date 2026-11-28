@@ -82,6 +82,7 @@ final class TariffPlanForm
                                         $diff = $sell - $spPulseRate;
                                         $pct = $spPulseRate > 0 ? round(($diff / $spPulseRate) * 100, 1) : 0;
                                         $marginText = $diff >= 0 ? "+BDT {$diff} ({$pct}% profit)" : "Loss: BDT {$diff}";
+
                                         return "Rate charged to customer. Your Profit Margin: {$marginText}";
                                     }),
                             ]),

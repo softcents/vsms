@@ -13,9 +13,7 @@ use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Component;
-use Filament\Schemas\Components\Fieldset;
 use Filament\Schemas\Components\Grid;
-use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Enums\Width;
@@ -28,9 +26,13 @@ use Ysfkaya\FilamentPhoneInput\Forms\PhoneInput;
 
 final class Register extends BaseRegister
 {
+    public ?string $reseller = null;
+
     protected Width|string|null $maxWidth = Width::SixExtraLarge;
 
     protected Width|string|null $maxContentWidth = Width::SixExtraLarge;
+
+    protected ?bool $hasDatabaseTransactions = true;
 
     public function getMaxWidth(): Width|string|null
     {
@@ -41,10 +43,6 @@ final class Register extends BaseRegister
     {
         return Width::SixExtraLarge;
     }
-
-    protected ?bool $hasDatabaseTransactions = true;
-
-    public ?string $reseller = null;
 
     public function boot(): void
     {
@@ -69,7 +67,7 @@ final class Register extends BaseRegister
         // Capture referral/affiliate code from query string
         $ref = request()->query('ref') ?: request()->query('aff') ?: session()->get('affiliate_ref');
         if (! empty($ref)) {
-            $refStr = strtoupper(trim((string) $ref));
+            $refStr = mb_strtoupper(mb_trim((string) $ref));
             session()->put('affiliate_ref', $refStr);
             $this->form->fill([
                 'referral_code' => $refStr,
@@ -95,20 +93,6 @@ final class Register extends BaseRegister
                 app(\App\Services\ResellerNotificationService::class)->applySmtpConfig($sp);
             }
         }
-    }
-
-    protected function resolveCurrentReseller(): ?\App\Models\User
-    {
-        if (app()->bound('tenant_reseller')) {
-            return app('tenant_reseller');
-        }
-
-        $code = $this->reseller ?: session()->get('sp_signup_code') ?: request()->cookie('sp_signup_code');
-        if (! empty($code)) {
-            return app(\App\Services\TenantDomainService::class)->resolveByCode((string) $code);
-        }
-
-        return null;
     }
 
     public function register(): ?RegistrationResponse
@@ -312,6 +296,78 @@ final class Register extends BaseRegister
             ]);
     }
 
+    public function loginAction(): \Filament\Actions\Action
+    {
+        $loginUrl = filament()->getLoginUrl();
+
+        if (app()->bound('tenant_reseller')) {
+            $reseller = app('tenant_reseller');
+            $isPlatformHost = app(\App\Services\TenantDomainService::class)->isPlatformDomain(request()->getHost());
+            $slug = $reseller->username ?: \Illuminate\Support\Str::slug($reseller->name ?: 'reseller');
+            $loginUrl = $isPlatformHost ? url($slug.'/'.$reseller->id.'/login') : url('/login');
+        } elseif (! empty($this->reseller)) {
+            $loginUrl = url($this->reseller.'/login');
+        }
+
+        return \Filament\Actions\Action::make('login')
+            ->link()
+            ->label(__('filament-panels::auth/pages/register.actions.login.label'))
+            ->url($loginUrl);
+    }
+
+    public function getTitle(): string
+    {
+        if (app()->bound('tenant_reseller')) {
+            $reseller = app('tenant_reseller');
+            $brand = $reseller->brand_name ?: $reseller->company_name ?: $reseller->name;
+
+            return "Register - {$brand}";
+        }
+
+        return parent::getTitle();
+    }
+
+    public function getHeading(): string|\Illuminate\Contracts\Support\Htmlable
+    {
+        if (app()->bound('tenant_reseller')) {
+            $reseller = app('tenant_reseller');
+            $brand = $reseller->brand_name ?: $reseller->company_name ?: $reseller->name;
+
+            return "Create Account with {$brand}";
+        }
+
+        return parent::getHeading();
+    }
+
+    public function getSubheading(): string|\Illuminate\Contracts\Support\Htmlable|null
+    {
+        $loginHtml = __('filament-panels::auth/pages/register.actions.login.before').' '.$this->loginAction->toHtml();
+
+        if (app()->bound('tenant_reseller')) {
+            $reseller = app('tenant_reseller');
+            $brand = $reseller->brand_name ?: $reseller->company_name ?: $reseller->name;
+            $support = $reseller->support_phone ? " &bull; Helpline: <a href=\"tel:{$reseller->support_phone}\" class=\"font-bold underline text-primary-600\">{$reseller->support_phone}</a>" : '';
+
+            return new HtmlString("{$loginHtml}<div class=\"mt-1 text-xs opacity-80\">Official portal for <strong>{$brand}</strong>{$support}</div>");
+        }
+
+        return parent::getSubheading();
+    }
+
+    protected function resolveCurrentReseller(): ?\App\Models\User
+    {
+        if (app()->bound('tenant_reseller')) {
+            return app('tenant_reseller');
+        }
+
+        $code = $this->reseller ?: session()->get('sp_signup_code') ?: request()->cookie('sp_signup_code');
+        if (! empty($code)) {
+            return app(\App\Services\TenantDomainService::class)->resolveByCode((string) $code);
+        }
+
+        return null;
+    }
+
     protected function getNameFormComponent(): Component
     {
         return TextInput::make('name')
@@ -456,67 +512,12 @@ final class Register extends BaseRegister
             ->dehydrated(false);
     }
 
-    public function loginAction(): \Filament\Actions\Action
-    {
-        $loginUrl = filament()->getLoginUrl();
-
-        if (app()->bound('tenant_reseller')) {
-            $reseller = app('tenant_reseller');
-            $isPlatformHost = app(\App\Services\TenantDomainService::class)->isPlatformDomain(request()->getHost());
-            $slug = $reseller->username ?: \Illuminate\Support\Str::slug($reseller->name ?: 'reseller');
-            $loginUrl = $isPlatformHost ? url($slug . '/' . $reseller->id . '/login') : url('/login');
-        } elseif (! empty($this->reseller)) {
-            $loginUrl = url($this->reseller . '/login');
-        }
-
-        return \Filament\Actions\Action::make('login')
-            ->link()
-            ->label(__('filament-panels::auth/pages/register.actions.login.label'))
-            ->url($loginUrl);
-    }
-
-    public function getTitle(): string
-    {
-        if (app()->bound('tenant_reseller')) {
-            $reseller = app('tenant_reseller');
-            $brand = $reseller->brand_name ?: $reseller->company_name ?: $reseller->name;
-
-            return "Register - {$brand}";
-        }
-
-        return parent::getTitle();
-    }
-
-    public function getHeading(): string|\Illuminate\Contracts\Support\Htmlable
-    {
-        if (app()->bound('tenant_reseller')) {
-            $reseller = app('tenant_reseller');
-            $brand = $reseller->brand_name ?: $reseller->company_name ?: $reseller->name;
-
-            return "Create Account with {$brand}";
-        }
-
-        return parent::getHeading();
-    }
-
-    public function getSubheading(): string|\Illuminate\Contracts\Support\Htmlable|null
-    {
-        $loginHtml = __('filament-panels::auth/pages/register.actions.login.before') . ' ' . $this->loginAction->toHtml();
-
-        if (app()->bound('tenant_reseller')) {
-            $reseller = app('tenant_reseller');
-            $brand = $reseller->brand_name ?: $reseller->company_name ?: $reseller->name;
-            $support = $reseller->support_phone ? " &bull; Helpline: <a href=\"tel:{$reseller->support_phone}\" class=\"font-bold underline text-primary-600\">{$reseller->support_phone}</a>" : '';
-
-            return new HtmlString("{$loginHtml}<div class=\"mt-1 text-xs opacity-80\">Official portal for <strong>{$brand}</strong>{$support}</div>");
-        }
-
-        return parent::getSubheading();
-    }
-
     protected function mutateFormDataBeforeRegister(array $data): array
     {
         $data = parent::mutateFormDataBeforeRegister($data);
+        $data['auto_approve_audio'] = true;
+        $data['auto_approve_campaigns'] = true;
+        $data['audio_type'] = $data['audio_type'] ?? 'both';
 
         if (! empty($data['user_photo']) && empty($data['avatar_url'])) {
             $data['avatar_url'] = $data['user_photo'];

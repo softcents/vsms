@@ -31,12 +31,26 @@ final class StatsOverview extends BaseWidget
             ->whereIn('status', ['open', 'in_progress'])
             ->count();
 
-        // Estimated profit calculation
-        $totalDuration = (int) Call::whereIn('user_id', $customerIds)->where('status', 'completed')->sum('duration');
-        $spPulseRate = (float) ($sp->pulse_rate ?? 0.10);
-        $spPulseDur = max(1, (int) ($sp->pulse_duration ?? 10));
-        $totalWholesale = ceil($totalDuration / $spPulseDur) * $spPulseRate;
+        // Exact pulse-by-pulse profit calculation
+        $completedCalls = Call::withoutGlobalScopes()
+            ->whereIn('user_id', $customerIds)
+            ->where(fn ($q) => $q->where('status', 'completed')->orWhere('duration', '>', 0))
+            ->get(['duration', 'cost']);
+
+        $spPulseRate = (float) ($sp->pulse_rate ?? 0.06);
+        $spPulseDur = max(1, (int) ($sp->pulse_duration ?? 30));
+
+        $totalWholesale = 0.0;
+        $totalCustomerSpend = 0.0;
+        foreach ($completedCalls as $c) {
+            $dur = (float) $c->duration;
+            $pulses = max(1, (int) ceil($dur / $spPulseDur));
+            $totalWholesale += round($pulses * $spPulseRate, 4);
+            $totalCustomerSpend += (float) $c->cost;
+        }
+
         $totalProfit = max(0.0, $totalCustomerSpend - $totalWholesale);
+        $profitMargin = $totalCustomerSpend > 0 ? round(($totalProfit / $totalCustomerSpend) * 100, 1) : 0.0;
 
         return [
             Stat::make('My Wallet Balance', Number::currency($sp->balance, 'BDT'))
@@ -65,9 +79,10 @@ final class StatsOverview extends BaseWidget
                 ->color('primary'),
 
             Stat::make('Reseller Gross Profit', Number::currency($totalProfit, 'BDT'))
-                ->description('Margin after wholesale cost')
+                ->description('Margin: '.$profitMargin.'% (Cost to Admin: '.Number::currency($totalWholesale, 'BDT').')')
                 ->descriptionIcon(Tabler::ChartLine)
-                ->color('success'),
+                ->color('success')
+                ->url(url('/sp/reports/profit-loss')),
 
             Stat::make('Open Support Tickets', $openTickets)
                 ->description($openTickets > 0 ? 'Requires your response' : 'All inquiries answered')

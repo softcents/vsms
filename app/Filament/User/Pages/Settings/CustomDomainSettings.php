@@ -12,9 +12,6 @@ use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
-use Filament\Schemas\Components\Actions;
-use Filament\Schemas\Components\EmbeddedSchema;
-use Filament\Schemas\Components\Form;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Auth;
@@ -23,6 +20,11 @@ use UnitEnum;
 
 final class CustomDomainSettings extends Page
 {
+    /**
+     * @var array<string, mixed> | null
+     */
+    public ?array $data = [];
+
     protected static string|BackedEnum|null $navigationIcon = Tabler::WorldWww;
 
     protected static string|UnitEnum|null $navigationGroup = UserNavigationGroup::Settings;
@@ -37,40 +39,9 @@ final class CustomDomainSettings extends Page
 
     protected string $view = 'filament-panels::pages.page';
 
-    /**
-     * @var array<string, mixed> | null
-     */
-    public ?array $data = [];
-
     public function mount(): void
     {
         $this->fillFormState();
-    }
-
-    protected function fillFormState(?string $statusMessage = null): void
-    {
-        /** @var User $user */
-        $user = Auth::user();
-        $user->refresh();
-
-        $domain = (string) ($user->custom_domain ?? '');
-
-        if ($statusMessage === null) {
-            if (! empty($domain) && $user->custom_domain_verified_at) {
-                $statusMessage = 'Verified & Active (' . $user->custom_domain_verified_at->format('d M Y, h:i A') . ')';
-            } elseif (! empty($domain)) {
-                $statusMessage = 'Pending DNS Verification — Click "Verify DNS Now"';
-            } else {
-                $statusMessage = 'Not Configured (Using Default: ' . ($user->username ? $user->username . '-voicesms.whiteinfobd.com' : 'voicesms.whiteinfobd.com') . ')';
-            }
-        }
-
-        $this->form->fill([
-            'custom_domain' => $domain,
-            'dns_status' => $statusMessage,
-            'cname_target' => 'voicesms.whiteinfobd.com',
-            'server_ip' => TenantDomainService::SERVER_IP,
-        ]);
     }
 
     public function defaultForm(Schema $schema): Schema
@@ -111,7 +82,7 @@ final class CustomDomainSettings extends Page
                             ->readOnly()
                             ->copyable()
                             ->dehydrated(false)
-                            ->helperText('Record Type: CNAME  |  Name/Host: voice  |  Target: voicesms.whiteinfobd.com'),
+                            ->helperText('Record Type: CNAME  |  Name/Host: voice  |  Target: vsms.softcents.com'),
 
                         TextInput::make('server_ip')
                             ->label('Option B: A Record Server IPv4 Address')
@@ -119,9 +90,154 @@ final class CustomDomainSettings extends Page
                             ->readOnly()
                             ->copyable()
                             ->dehydrated(false)
-                            ->helperText('Record Type: A  |  Name/Host: @ or voice  |  Value: ' . TenantDomainService::SERVER_IP),
+                            ->helperText('Record Type: A  |  Name/Host: @ or voice  |  Value: '.TenantDomainService::SERVER_IP),
                     ]),
             ]);
+    }
+
+    public function saveDomain(): void
+    {
+        $state = $this->form->getState();
+        $rawDomain = mb_trim((string) ($state['custom_domain'] ?? ''));
+
+        /** @var User $user */
+        $user = Auth::user();
+
+        if (empty($rawDomain)) {
+            $this->removeDomain();
+
+            return;
+        }
+
+        $clean = preg_replace('#^https?://#i', '', $rawDomain);
+        $clean = mb_strtolower(mb_rtrim(mb_trim($clean), '/'));
+
+        if (! preg_match('/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/i', $clean)) {
+            Notification::make()
+                ->title('Invalid Domain Format')
+                ->body('Please enter a valid domain or subdomain name (e.g. voice.mycompany.com).')
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        $existing = User::where('custom_domain', $clean)
+            ->where('id', '!=', $user->id)
+            ->first();
+
+        if ($existing) {
+            Notification::make()
+                ->title('Domain Already in Use')
+                ->body("The domain '{$clean}' is already linked to another account.")
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        $isNewDomain = ($user->custom_domain !== $clean);
+
+        $user->update([
+            'custom_domain' => $clean,
+            'custom_domain_verified_at' => $isNewDomain ? null : $user->custom_domain_verified_at,
+        ]);
+
+        Notification::make()
+            ->title('Custom Domain Saved')
+            ->body("Domain '{$clean}' saved. Please configure your DNS and click 'Verify DNS Now'.")
+            ->success()
+            ->send();
+
+        $this->verifyDns(silentSuccess: false);
+    }
+
+    public function verifyDns(bool $silentSuccess = false): void
+    {
+        /** @var User $user */
+        $user = Auth::user();
+        $domain = mb_trim((string) ($user->custom_domain ?? ''));
+
+        if (empty($domain)) {
+            Notification::make()
+                ->title('No Domain Configured')
+                ->body('Please enter and save a domain before verifying.')
+                ->warning()
+                ->send();
+
+            return;
+        }
+
+        $tenantService = app(TenantDomainService::class);
+        $result = $tenantService->verifyDns($domain);
+
+        if ($result['verified']) {
+            $user->update([
+                'custom_domain_verified_at' => now(),
+            ]);
+
+            $this->fillFormState('✓ Verified & Active — DNS points to '.($result['ip'] ?? TenantDomainService::SERVER_IP));
+
+            if (! $silentSuccess) {
+                Notification::make()
+                    ->title('DNS Verified Successfully!')
+                    ->body("Your custom domain '{$domain}' is active and operational.")
+                    ->success()
+                    ->send();
+            }
+        } else {
+            $this->fillFormState('✗ DNS Not Verified — '.$result['message']);
+
+            Notification::make()
+                ->title('DNS Verification Failed')
+                ->body($result['message'])
+                ->danger()
+                ->send();
+        }
+    }
+
+    public function removeDomain(): void
+    {
+        /** @var User $user */
+        $user = Auth::user();
+        $user->update([
+            'custom_domain' => null,
+            'custom_domain_verified_at' => null,
+        ]);
+
+        $this->fillFormState('Not Configured');
+
+        Notification::make()
+            ->title('Custom Domain Removed')
+            ->body('Custom domain cleared. Your account is now using the default domain.')
+            ->info()
+            ->send();
+    }
+
+    protected function fillFormState(?string $statusMessage = null): void
+    {
+        /** @var User $user */
+        $user = Auth::user();
+        $user->refresh();
+
+        $domain = (string) ($user->custom_domain ?? '');
+
+        if ($statusMessage === null) {
+            if (! empty($domain) && $user->custom_domain_verified_at) {
+                $statusMessage = 'Verified & Active ('.$user->custom_domain_verified_at->format('d M Y, h:i A').')';
+            } elseif (! empty($domain)) {
+                $statusMessage = 'Pending DNS Verification — Click "Verify DNS Now"';
+            } else {
+                $statusMessage = 'Not Configured (Using Default: '.($user->username ? $user->username.'-vsms.softcents.com' : 'vsms.softcents.com').')';
+            }
+        }
+
+        $this->form->fill([
+            'custom_domain' => $domain,
+            'dns_status' => $statusMessage,
+            'cname_target' => 'vsms.softcents.com',
+            'server_ip' => TenantDomainService::SERVER_IP,
+        ]);
     }
 
     protected function getFormActions(): array
@@ -149,120 +265,5 @@ final class CustomDomainSettings extends Page
                 ->action('removeDomain')
                 ->visible(fn (): bool => ! empty(Auth::user()?->custom_domain)),
         ];
-    }
-
-    public function saveDomain(): void
-    {
-        $state = $this->form->getState();
-        $rawDomain = trim((string) ($state['custom_domain'] ?? ''));
-
-        /** @var User $user */
-        $user = Auth::user();
-
-        if (empty($rawDomain)) {
-            $this->removeDomain();
-            return;
-        }
-
-        $clean = preg_replace('#^https?://#i', '', $rawDomain);
-        $clean = strtolower(rtrim(trim($clean), '/'));
-
-        if (! preg_match('/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/i', $clean)) {
-            Notification::make()
-                ->title('Invalid Domain Format')
-                ->body('Please enter a valid domain or subdomain name (e.g. voice.mycompany.com).')
-                ->danger()
-                ->send();
-            return;
-        }
-
-        $existing = User::where('custom_domain', $clean)
-            ->where('id', '!=', $user->id)
-            ->first();
-
-        if ($existing) {
-            Notification::make()
-                ->title('Domain Already in Use')
-                ->body("The domain '{$clean}' is already linked to another account.")
-                ->danger()
-                ->send();
-            return;
-        }
-
-        $isNewDomain = ($user->custom_domain !== $clean);
-
-        $user->update([
-            'custom_domain' => $clean,
-            'custom_domain_verified_at' => $isNewDomain ? null : $user->custom_domain_verified_at,
-        ]);
-
-        Notification::make()
-            ->title('Custom Domain Saved')
-            ->body("Domain '{$clean}' saved. Please configure your DNS and click 'Verify DNS Now'.")
-            ->success()
-            ->send();
-
-        $this->verifyDns(silentSuccess: false);
-    }
-
-    public function verifyDns(bool $silentSuccess = false): void
-    {
-        /** @var User $user */
-        $user = Auth::user();
-        $domain = trim((string) ($user->custom_domain ?? ''));
-
-        if (empty($domain)) {
-            Notification::make()
-                ->title('No Domain Configured')
-                ->body('Please enter and save a domain before verifying.')
-                ->warning()
-                ->send();
-            return;
-        }
-
-        $tenantService = app(TenantDomainService::class);
-        $result = $tenantService->verifyDns($domain);
-
-        if ($result['verified']) {
-            $user->update([
-                'custom_domain_verified_at' => now(),
-            ]);
-
-            $this->fillFormState('✓ Verified & Active — DNS points to ' . ($result['ip'] ?? TenantDomainService::SERVER_IP));
-
-            if (! $silentSuccess) {
-                Notification::make()
-                    ->title('DNS Verified Successfully!')
-                    ->body("Your custom domain '{$domain}' is active and operational.")
-                    ->success()
-                    ->send();
-            }
-        } else {
-            $this->fillFormState('✗ DNS Not Verified — ' . $result['message']);
-
-            Notification::make()
-                ->title('DNS Verification Failed')
-                ->body($result['message'])
-                ->danger()
-                ->send();
-        }
-    }
-
-    public function removeDomain(): void
-    {
-        /** @var User $user */
-        $user = Auth::user();
-        $user->update([
-            'custom_domain' => null,
-            'custom_domain_verified_at' => null,
-        ]);
-
-        $this->fillFormState('Not Configured');
-
-        Notification::make()
-            ->title('Custom Domain Removed')
-            ->body('Custom domain cleared. Your account is now using the default domain.')
-            ->info()
-            ->send();
     }
 }
