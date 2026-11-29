@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Settings\CallingSetting;
+use App\Settings\SignupBonusSetting;
 use App\Settings\TTSSetting;
 
 return [
@@ -13,6 +14,7 @@ return [
      */
     'settings' => [
         CallingSetting::class,
+        SignupBonusSetting::class,
         TTSSetting::class,
     ],
 

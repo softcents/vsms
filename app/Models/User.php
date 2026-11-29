@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Enums\UserAudioType;
 use App\Enums\UserStatus;
 use App\Enums\UserType;
+use App\Services\SignupBonusService;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Models\Contracts\HasAvatar;
@@ -54,6 +55,10 @@ final class User extends Authenticatable implements FilamentUser, HasAvatar, Has
         'custom_domain_verified_at' => 'datetime',
         'is_ip_whitelist_enabled' => 'boolean',
         'landing_page_settings' => 'array',
+        'signup_bonus_amount' => 'float',
+        'signup_bonus_granted_at' => 'datetime',
+        'signup_bonus_expires_at' => 'datetime',
+        'signup_bonus_expired_at' => 'datetime',
     ];
 
     /**
@@ -594,6 +599,14 @@ final class User extends Authenticatable implements FilamentUser, HasAvatar, Has
                     $user->pulse_rate = $user->pulse_rate ?: $defaultPlan->selling_rate;
                     $user->pulse_duration = $user->pulse_duration ?: $defaultPlan->pulse_duration;
                 }
+            }
+        });
+
+        self::created(function (User $user): void {
+            try {
+                app(SignupBonusService::class)->grant($user);
+            } catch (Throwable $exception) {
+                report($exception);
             }
         });
 
