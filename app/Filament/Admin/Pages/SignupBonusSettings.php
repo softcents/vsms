@@ -35,7 +35,7 @@ final class SignupBonusSettings extends SettingsPage
         return $schema
             ->components([
                 Section::make('Signup bonus offer')
-                    ->description('Every new customer account opened while the offer is running gets this bonus added to its balance automatically.')
+                    ->description('Every new direct customer account opened while the offer is running gets this bonus added to its balance automatically. Reseller, sub-reseller accounts and customers created by a reseller do not get it.')
                     ->schema([
                         Toggle::make('enabled')
                             ->label('Offer enabled')

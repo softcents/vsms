@@ -24,7 +24,9 @@ final class SignupBonusService
 
         $amount = round((float) $settings->amount, 4);
 
-        if ($amount <= 0 || $user->type !== UserType::User) {
+        // Only direct customer accounts get the bonus. Resellers, sub-resellers
+        // and customers created by a reseller (parent_id set) are excluded.
+        if ($amount <= 0 || $user->type !== UserType::User || $user->parent_id !== null) {
             return null;
         }
 
